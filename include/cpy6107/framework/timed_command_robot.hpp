@@ -35,30 +35,54 @@
 
 namespace cpy6107::framework {
 
+/// @brief Recoverable error codes returned by the framework layer through `std::expected`.
 enum class FrameworkError : std::uint8_t {
+    /// The requested watchdog timeout was not strictly positive (or was NaN).
     kInvalidTimeout,
 };
 
-// Time spent in the two phases of one main-loop cycle, passed to TimedCommandRobot::AfterUserLoop.
+/// @brief Time spent in the two phases of one main-loop cycle.
+///
+/// Passed to TimedCommandRobot::AfterUserLoop. Both values come from the HAL monotonic clock.
 struct LoopTiming {
-    std::chrono::nanoseconds pre_user_time{}; // BeforeUserLoop()
-    std::chrono::nanoseconds user_time{};     // mode periodic + RobotPeriodic + sim periodic
+    /// Time spent in TimedCommandRobot::BeforeUserLoop().
+    std::chrono::nanoseconds pre_user_time{};
+    /// Time spent in the mode periodic, `RobotPeriodic()` and simulation periodic functions.
+    std::chrono::nanoseconds user_time{};
 };
 
-// What to do when BeforeUserLoop(), AfterUserLoop() or the overrun callback throws.
+/// @brief Action taken when a user hook throws.
+///
+/// Applies to TimedCommandRobot::BeforeUserLoop, TimedCommandRobot::AfterUserLoop and the
+/// overrun callback. Only `std::exception`-derived exceptions are handled; any other thrown
+/// type always propagates.
 enum class HookErrorPolicy : std::uint8_t {
-    kLogAndContinue, // report the error, count it, keep the robot loop running (default)
-    kStop,           // rethrow out of StartCompetition()
+    /// Report the error, count it and keep the robot loop running (default).
+    kLogAndContinue,
+    /// Rethrow out of TimedCommandRobot::StartCompetition(), ending the robot program.
+    kStop,
 };
 
-// Describes one loop cycle that exceeded the watchdog timeout.
+/// @brief Describes one loop cycle that exceeded the watchdog timeout.
+///
+/// Delivered to the callback registered with TimedCommandRobot::SetOverrunCallback.
 struct OverrunInfo {
-    std::chrono::nanoseconds loop_time{}; // BeforeUserLoop() + user loop body
-    wpi::units::second_t timeout{0.0};    // watchdog timeout in effect
+    /// Duration of `BeforeUserLoop()` plus the user loop body (excludes `AfterUserLoop()`).
+    std::chrono::nanoseconds loop_time{};
+    /// Watchdog timeout in effect when the overrun was detected.
+    wpi::units::second_t timeout{0.0};
 };
 
-// Pure C++ alternative to a std::function for the command scheduler: implement Run() to call
-// the scheduler's run method.
+/// @brief Pure C++ alternative to a `std::function` for the command scheduler.
+///
+/// Implement Run() to call the scheduler's run method, then pass the object to
+/// TimedCommandRobot::SetScheduler(SchedulerHook&).
+///
+/// @note Instances are neither copyable nor movable, so the address registered with the robot
+///       stays valid for the object's whole lifetime.
+/// @warning The robot stores a reference, not a copy. The hook must outlive the robot (or be
+///          detached with TimedCommandRobot::ClearScheduler()); otherwise the next scheduler
+///          slot is a use-after-free.
 class SchedulerHook {
   public:
     SchedulerHook() = default;
@@ -68,98 +92,214 @@ class SchedulerHook {
     SchedulerHook& operator=(SchedulerHook&&) = delete;
     virtual ~SchedulerHook() = default;
 
+    /// @brief Runs one scheduler iteration.
+    ///
+    /// Invoked once per robot period, at the scheduler offset, on the robot thread.
+    ///
+    /// @note Must not block; it shares the robot thread with the main loop. Exceptions are not
+    ///       caught by the framework and propagate out of TimedCommandRobot::StartCompetition().
     virtual void Run() = 0;
 };
 
-// C++ counterpart of robotpy's commands2.TimedCommandRobot, built on wpi::IterativeRobotBase.
-//
-// Unlike wpi::TimedRobot, the loop is owned by this class (a private wpi::Watchdog drives overrun
-// detection), which is what makes the watchdog timeout settable. wpi::TimedRobot cannot be used as
-// a base: it registers IterativeRobotBase::LoopFunc() (non-virtual, using the base's private
-// watchdog) in its own private callback queue.
-//
-// Each period one slot runs the robot loop (BeforeUserLoop -> mode/robot periodic ->
-// AfterUserLoop); a second slot, offset by the scheduler offset, runs the command scheduler.
-//
-// Threading: configure (SetScheduler, AddPeriodic, SetWatchdogTimeout) before StartCompetition().
-// EndCompetition() may be called from any thread.
-// Allocation: nothing in the periodic path allocates except Watchdog::AddEpoch on its first use
-// of each epoch name (same as wpi::TimedRobot).
+/// @brief C++ counterpart of robotpy's `commands2.TimedCommandRobot`, built on
+///        `wpi::IterativeRobotBase`.
+///
+/// Unlike `wpi::TimedRobot`, the loop is owned by this class (a private `wpi::Watchdog` drives
+/// overrun detection), which is what makes the watchdog timeout settable. `wpi::TimedRobot`
+/// cannot be used as a base: it registers `IterativeRobotBase::LoopFunc()` (non-virtual, using
+/// the base's private watchdog) in its own private callback queue.
+///
+/// Each period one slot runs the robot loop (BeforeUserLoop() -> mode/robot periodic ->
+/// AfterUserLoop()); a second slot, offset by the scheduler offset, runs the command scheduler.
+///
+/// @par Threading
+/// All callbacks, hooks and the scheduler run on the single thread that called
+/// StartCompetition(). Configure (SetScheduler(), AddPeriodic(), SetWatchdogTimeout(),
+/// SetHookErrorPolicy(), SetOverrunCallback()) before StartCompetition(). EndCompetition() is the
+/// only member that may be called from another thread.
+///
+/// @par Allocation
+/// Nothing in the periodic path allocates except `Watchdog::AddEpoch` on its first use of each
+/// epoch name (same as `wpi::TimedRobot`).
+///
+/// @note The object is neither copyable nor movable.
+/// @warning Destroy the robot only after StartCompetition() has returned; destroying it while the
+///          loop is running is undefined behavior.
 class TimedCommandRobot : public wpi::IterativeRobotBase {
   public:
+    /// Default robot loop period (20 ms).
     static constexpr wpi::units::second_t kDefaultPeriod{0.02};
+    /// Default offset of the scheduler slot within each period (5 ms).
     static constexpr wpi::units::second_t kSchedulerOffset{0.005};
 
-    // Throws std::invalid_argument if period <= 0 or scheduler_offset < 0.
+    /// @brief Constructs a robot with the given loop period.
+    ///
+    /// Creates the HAL notifier, schedules the loop and scheduler slots and reports framework
+    /// usage. The watchdog timeout defaults to @p period.
+    ///
+    /// @param period Time between robot loop cycles.
+    /// @param scheduler_offset Delay of the scheduler slot after the start of each period.
+    ///
+    /// @throws std::invalid_argument if @p period is not positive or @p scheduler_offset is
+    ///         negative (NaN is rejected as well).
+    /// @pre The HAL has been initialized.
     explicit TimedCommandRobot(wpi::units::second_t period = kDefaultPeriod,
                                wpi::units::second_t scheduler_offset = kSchedulerOffset);
+    /// @brief Constructs a robot that runs at @p frequency with the default scheduler offset.
+    ///
+    /// @param frequency Loop rate; its reciprocal is used as the period.
+    /// @throws std::invalid_argument if @p frequency is zero, negative or NaN.
     explicit TimedCommandRobot(wpi::units::hertz_t frequency);
 
     TimedCommandRobot(const TimedCommandRobot&) = delete;
     TimedCommandRobot& operator=(const TimedCommandRobot&) = delete;
     TimedCommandRobot(TimedCommandRobot&&) = delete;
     TimedCommandRobot& operator=(TimedCommandRobot&&) = delete;
+    /// @brief Destroys the HAL notifier if EndCompetition() has not already done so.
     ~TimedCommandRobot() override;
 
+    /// @brief Runs the robot loop until EndCompetition() is called.
+    ///
+    /// Blocks the calling thread, which becomes the robot thread. Initializes simulation (when
+    /// running in simulation), signals that the user program has started and then services the
+    /// periodic callbacks.
+    ///
+    /// @note Call at most once per object; the notifier is not recreated after
+    ///       EndCompetition().
+    /// @warning Exceptions escaping user code (other than those handled by HookErrorPolicy)
+    ///          propagate out of this function.
     void StartCompetition() override;
+    /// @brief Requests the robot loop to stop.
+    ///
+    /// Destroys the notifier, which wakes the loop thread so StartCompetition() returns.
+    ///
+    /// @note Thread-safe and idempotent; may be called from any thread.
     void EndCompetition() override;
 
-    // Runs `callback` every `period`, `offset` after the common start time, on the robot thread.
+    /// @brief Registers a callback to run periodically on the robot thread.
+    ///
+    /// @param callback Function to invoke; must not be empty.
+    /// @param period Time between invocations.
+    /// @param offset Delay after the common start time at which the first invocation occurs.
+    ///
+    /// @note Not thread-safe; call before StartCompetition().
+    /// @warning Callbacks run on the robot thread, so a slow callback delays the main loop.
     void AddPeriodic(std::function<void()> callback, wpi::units::second_t period,
                      wpi::units::second_t offset = wpi::units::second_t{0.0});
 
-    // Command scheduler invoked once per period at the scheduler offset. The std::function and
-    // reference overloads replace each other; the referenced hook must outlive the robot.
+    /// @brief Sets the command scheduler, invoked once per period at the scheduler offset.
+    ///
+    /// Replaces any previously set scheduler (including one set through the other overload).
+    ///
+    /// @param scheduler Function that runs one scheduler iteration; an empty function disables
+    ///        the scheduler.
+    /// @note Not thread-safe; call before StartCompetition().
     void SetScheduler(std::function<void()> scheduler);
+    /// @brief Sets the command scheduler from a SchedulerHook.
+    ///
+    /// @param hook Hook whose SchedulerHook::Run() is invoked each period.
+    /// @warning Only a reference is stored; @p hook must outlive the robot or be detached with
+    ///          ClearScheduler() first.
     void SetScheduler(SchedulerHook& hook);
+    /// @brief Removes the scheduler; the scheduler slot then does nothing.
+    /// @note Not thread-safe; call before StartCompetition().
     void ClearScheduler();
 
-    // Loop overrun threshold. Defaults to the loop period.
+    /// @brief Sets the loop overrun threshold. Defaults to the loop period.
+    ///
+    /// @param timeout New threshold; must be strictly positive.
+    /// @return Nothing on success, or FrameworkError::kInvalidTimeout if @p timeout is not
+    ///         positive (the previous timeout is kept).
+    /// @note Not thread-safe; call before StartCompetition().
     [[nodiscard]] std::expected<void, FrameworkError>
     SetWatchdogTimeout(wpi::units::second_t timeout);
+    /// @brief Returns the current loop overrun threshold.
     [[nodiscard]] wpi::units::second_t GetWatchdogTimeout() const;
 
-    // Adds a named epoch to the current cycle (valid inside the loop body and its hooks).
+    /// @brief Adds a named epoch to the current cycle's watchdog.
+    ///
+    /// @param name Epoch label shown in overrun reports.
+    /// @pre Called from the robot thread inside the loop body or its hooks.
+    /// @note The first use of a given name allocates.
     void AddWatchdogEpoch(std::string_view name);
-    // IterativeRobotBase::PrintWatchdogEpochs() prints the base's unused watchdog; use this one.
+    /// @brief Prints the loop watchdog's epochs.
+    ///
+    /// @note `IterativeRobotBase::PrintWatchdogEpochs()` prints the base's unused watchdog;
+    ///       use this function instead.
     void PrintLoopWatchdogEpochs();
 
-    // Policy for exceptions thrown by BeforeUserLoop/AfterUserLoop and the overrun callback.
-    // Configure before StartCompetition().
+    /// @brief Sets the policy for exceptions thrown by BeforeUserLoop(), AfterUserLoop() and
+    ///        the overrun callback.
+    ///
+    /// @param policy Policy to apply from now on.
+    /// @note Not thread-safe; configure before StartCompetition().
     void SetHookErrorPolicy(HookErrorPolicy policy);
+    /// @brief Returns the active HookErrorPolicy.
     [[nodiscard]] HookErrorPolicy GetHookErrorPolicy() const;
-    // Number of hook exceptions swallowed under kLogAndContinue.
+    /// @brief Returns the number of hook exceptions swallowed under
+    ///        HookErrorPolicy::kLogAndContinue.
+    ///
+    /// @warning The counter is not atomic; read it from the robot thread (or after
+    ///          StartCompetition() returns) to avoid a data race.
     [[nodiscard]] std::uint64_t GetHookErrorCount() const;
 
-    // Called on the robot thread after a cycle whose loop watchdog expired, in addition to the
-    // standard error report. Pass an empty function to clear.
+    /// @brief Registers a callback invoked after a cycle whose loop time exceeded the watchdog
+    ///        timeout.
+    ///
+    /// Runs on the robot thread in addition to the standard error report, before AfterUserLoop().
+    /// Exceptions are handled according to HookErrorPolicy.
+    ///
+    /// @param callback Receives the OverrunInfo for the cycle; pass an empty function to clear.
+    /// @note Not thread-safe; call before StartCompetition().
+    /// @warning The OverrunInfo reference is valid only for the duration of the call.
     void SetOverrunCallback(std::function<void(const OverrunInfo&)> callback);
 
-    // Monotonic time at the start of the current periodic callback.
+    /// @brief Returns the monotonic time at the start of the current periodic callback.
     [[nodiscard]] std::chrono::nanoseconds GetLoopStartTime() const;
 
   protected:
-    // Run outside the watchdog window, immediately before / after the loop body.
+    /// @brief Hook run immediately before the loop body, outside the watchdog window.
+    ///
+    /// The default implementation does nothing. Runs on the robot thread every cycle.
+    ///
+    /// @note Exceptions are handled according to HookErrorPolicy.
+    /// @warning Must not allocate or block; its duration counts toward LoopTiming and the
+    ///          overrun check.
     virtual void BeforeUserLoop();
+    /// @brief Hook run immediately after the loop body, outside the watchdog window.
+    ///
+    /// The default implementation does nothing. Runs on the robot thread every cycle.
+    ///
+    /// @param timing Time spent in each phase of the cycle that just finished.
+    /// @note Exceptions are handled according to HookErrorPolicy.
     virtual void AfterUserLoop(const LoopTiming& timing);
 
   private:
+    /// Runs one robot-loop slot: BeforeUserLoop(), LoopBody(), overrun check, AfterUserLoop().
     void ExecuteLoopCycle();
+    /// Port of `IterativeRobotBase::LoopFunc()` using the private watchdog: mode transitions,
+    /// init/periodic dispatch, telemetry update and watchdog bookkeeping.
     void LoopBody();
+    /// Watchdog expiry callback; reports the overrun. Runs on the watchdog thread, so it must
+    /// not touch non-atomic robot state.
     void ReportLoopOverrun() const;
+    /// Invokes @p hook, applying hook_error_policy_ to `std::exception`s.
+    /// @param name Label used in the error report.
+    /// @param hook Callable taking no arguments.
     template <typename F>
     void RunHook(const char* name, const F& hook);
 
-    wpi::internal::PeriodicPriorityQueue callbacks_;
+    wpi::internal::PeriodicPriorityQueue callbacks_;       ///< Ordered periodic callbacks.
+    /// Atomic so EndCompetition() is thread-safe.
     std::atomic<HAL_NotifierHandle> notifier_{HAL_INVALID_HANDLE};
-    compat::MonotonicDuration start_time_{};
-    wpi::Watchdog watchdog_;
-    std::function<void()> scheduler_;
-    std::function<void(const OverrunInfo&)> overrun_callback_;
-    HookErrorPolicy hook_error_policy_ = HookErrorPolicy::kLogAndContinue;
-    std::uint64_t hook_error_count_ = 0;
-    int last_mode_ = -1;
-    bool called_ds_connected_ = false;
+    compat::MonotonicDuration start_time_{};               ///< Common start time of all slots.
+    wpi::Watchdog watchdog_;                               ///< Loop overrun watchdog.
+    std::function<void()> scheduler_;                      ///< Optional command scheduler.
+    std::function<void(const OverrunInfo&)> overrun_callback_; ///< Optional overrun callback.
+    HookErrorPolicy hook_error_policy_ = HookErrorPolicy::kLogAndContinue; ///< Hook policy.
+    std::uint64_t hook_error_count_ = 0;                   ///< Swallowed hook exceptions.
+    int last_mode_ = -1;                                   ///< Last `RobotMode`; -1 before first.
+    bool called_ds_connected_ = false;                     ///< DriverStationConnected() fired.
 };
 
 } // namespace cpy6107::framework

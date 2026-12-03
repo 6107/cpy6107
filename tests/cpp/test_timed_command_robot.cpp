@@ -214,6 +214,23 @@ TEST(ConstructorFromFrequency) {
     CHECK(robot.GetPeriod().value() > 0.0199 && robot.GetPeriod().value() < 0.0201);
 }
 
+TEST(ConstructorRejectsNonPositiveFrequency) {
+    bool zero = false;
+    bool negative = false;
+    try {
+        TimedCommandRobot robot{wpi::units::hertz_t{0.0}};
+    } catch (const std::invalid_argument&) {
+        zero = true;
+    }
+    try {
+        TimedCommandRobot robot{wpi::units::hertz_t{-50.0}};
+    } catch (const std::invalid_argument&) {
+        negative = true;
+    }
+    CHECK(zero);
+    CHECK(negative);
+}
+
 TEST(ConstructorRejectsInvalidArguments) {
     bool period_zero = false;
     bool period_negative = false;

@@ -51,6 +51,13 @@ namespace {
 
 // ---- release-specific: see wpilib_compat.hpp --------------------------------------------------
 
+/// @brief Pushes dashboard/tunable values to NetworkTables and records a watchdog epoch.
+///
+/// Mirrors the telemetry call made by the matching upstream `IterativeRobotBase::LoopFunc()`:
+/// `SmartDashboard::UpdateValues()` on alpha-6, `TunableRegistry::Update()` on alpha-8.
+///
+/// @param watchdog Loop watchdog that receives the epoch.
+/// @pre Called from the robot thread while @p watchdog is active.
 void UpdateTelemetry(wpi::Watchdog& watchdog) {
 #if CPY6107_WPILIB_ALPHA6
     wpi::SmartDashboard::UpdateValues();
@@ -63,6 +70,11 @@ void UpdateTelemetry(wpi::Watchdog& watchdog) {
 
 // -----------------------------------------------------------------------------------------------
 
+/// @brief Converts a WPILib time quantity to `std::chrono::nanoseconds`.
+///
+/// @param seconds Duration to convert.
+/// @return @p seconds truncated toward zero to whole nanoseconds. Behavior is undefined if the
+///         value does not fit in the nanosecond representation (e.g. infinity or NaN).
 [[nodiscard]] chrono::nanoseconds ToNanoseconds(second_t seconds) {
     return chrono::duration_cast<chrono::nanoseconds>(chrono::duration<double>{seconds.value()});
 }

@@ -5,6 +5,7 @@
 #   lint-cpp      clang-format --dry-run --Werror + clang-tidy
 #   lint-py       ruff check + ruff format --check + mypy
 #   lint          lint-cpp + lint-py
+#   docs          (needs doxygen) Doxygen HTML/XML from the /// comments into <build>/docs
 #   check         dev + lint, then every test (ctest: C++ and pytest against the fresh build)
 #   coverage      (CPY6107_ENABLE_COVERAGE, GCC) tests + gcovr, defined in CMakeLists.txt
 #
@@ -81,6 +82,25 @@ endif()
 
 add_custom_target(lint COMMENT "All linters")
 add_dependencies(lint lint-cpp lint-py)
+
+# ---- docs --------------------------------------------------------------------------------------
+
+# Doxygen HTML + XML into <build>/docs. Not part of `dev`/`check`; set
+# -DCPY6107_DOCS_WARN_AS_ERROR=YES to fail on undocumented or malformed comments.
+find_package(Doxygen QUIET)
+if(DOXYGEN_FOUND)
+    set(CPY6107_DOCS_WARN_AS_ERROR "NO" CACHE STRING "Doxygen WARN_AS_ERROR value (NO/YES/FAIL_ON_WARNINGS)")
+    set(CPY6107_DOCS_OUTPUT "${CMAKE_BINARY_DIR}/docs")
+    set(CPY6107_DOCS_SOURCE "${_src}")
+    configure_file("${_src}/docs/Doxyfile.in" "${CMAKE_BINARY_DIR}/Doxyfile" @ONLY)
+    add_custom_target(docs
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CPY6107_DOCS_OUTPUT}"
+        COMMAND "${DOXYGEN_EXECUTABLE}" "${CMAKE_BINARY_DIR}/Doxyfile"
+        COMMENT "Generating Doxygen documentation in ${CPY6107_DOCS_OUTPUT}"
+        WORKING_DIRECTORY "${_src}" VERBATIM)
+else()
+    message(STATUS "DevTools: doxygen not found; 'docs' target unavailable")
+endif()
 
 # ---- dev / check -------------------------------------------------------------------------------
 

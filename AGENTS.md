@@ -57,3 +57,4 @@ Before completing any task or submitting a PR, you MUST verify:
 4. **Stub Regeneration:** Any changes to `bindings/module.cpp` compile cleanly and regenerate updated `.pyi` stubs without errors.
 5. **Tests Pass:** Both `ctest` and `pytest` exit with status code `0`.
 6. **Coverage:** `cmake --build --preset linux-coverage --target coverage` and `pytest` (which enforces `--cov-fail-under=70`) both succeed.
+7. **Documentation:** New or changed public/protected C++ APIs carry triple-slash Doxygen comments (`@brief`, `@param`, `@return`, `@throws`, `@note`/`@warning` for threading, lifetime and UB) per `.github/instructions/documentation.instructions.md`. Use `include/cpy6107/framework/timed_command_robot.hpp` as the model. There is no Doxygen CI job yet; run `cmake --build --preset linux-debug --target docs` (needs `doxygen`) locally, and Clang builds enforce `-Wdocumentation`. The `.github/skills/document-api` skill automates writing and auditing these comments.
