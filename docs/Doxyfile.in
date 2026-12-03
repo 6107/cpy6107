@@ -1,0 +1,22 @@
+# Doxygen configuration for the `docs` target (see cmake/DevTools.cmake).
+# Configured by CMake; @VAR@ placeholders are substituted.
+PROJECT_NAME           = "cpy6107"
+PROJECT_NUMBER         = @PROJECT_VERSION@
+OUTPUT_DIRECTORY       = @CPY6107_DOCS_OUTPUT@
+INPUT                  = @CPY6107_DOCS_SOURCE@/include @CPY6107_DOCS_SOURCE@/src
+FILE_PATTERNS          = *.hpp *.cpp
+RECURSIVE              = YES
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+PREDEFINED             = CPY6107_WPILIB_ALPHA6=0 CPY6107_SIMULATION=1
+GENERATE_HTML          = YES
+GENERATE_XML           = YES
+GENERATE_LATEX         = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = @CPY6107_DOCS_WARN_AS_ERROR@

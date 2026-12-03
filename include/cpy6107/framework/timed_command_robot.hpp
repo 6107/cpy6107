@@ -289,17 +289,17 @@ class TimedCommandRobot : public wpi::IterativeRobotBase {
     template <typename F>
     void RunHook(const char* name, const F& hook);
 
-    wpi::internal::PeriodicPriorityQueue callbacks_;       ///< Ordered periodic callbacks.
+    wpi::internal::PeriodicPriorityQueue callbacks_; ///< Ordered periodic callbacks.
     /// Atomic so EndCompetition() is thread-safe.
     std::atomic<HAL_NotifierHandle> notifier_{HAL_INVALID_HANDLE};
-    compat::MonotonicDuration start_time_{};               ///< Common start time of all slots.
-    wpi::Watchdog watchdog_;                               ///< Loop overrun watchdog.
-    std::function<void()> scheduler_;                      ///< Optional command scheduler.
+    compat::MonotonicDuration start_time_{};                   ///< Common start time of all slots.
+    wpi::Watchdog watchdog_;                                   ///< Loop overrun watchdog.
+    std::function<void()> scheduler_;                          ///< Optional command scheduler.
     std::function<void(const OverrunInfo&)> overrun_callback_; ///< Optional overrun callback.
     HookErrorPolicy hook_error_policy_ = HookErrorPolicy::kLogAndContinue; ///< Hook policy.
-    std::uint64_t hook_error_count_ = 0;                   ///< Swallowed hook exceptions.
-    int last_mode_ = -1;                                   ///< Last `RobotMode`; -1 before first.
-    bool called_ds_connected_ = false;                     ///< DriverStationConnected() fired.
+    std::uint64_t hook_error_count_ = 0; ///< Swallowed hook exceptions.
+    int last_mode_ = -1;                 ///< Last `RobotMode`; -1 before first.
+    bool called_ds_connected_ = false;   ///< DriverStationConnected() fired.
 };
 
 } // namespace cpy6107::framework
