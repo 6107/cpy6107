@@ -142,7 +142,9 @@ if(CPY6107_BUILD_PYTHON)
     )
     find_package(nanobind CONFIG REQUIRED)
 
-    nanobind_add_module(_cpy6107 STABLE_ABI NB_STATIC
+    # FREE_THREADED declares Py_mod_gil=NOT_USED so a 3.14t interpreter keeps the GIL disabled on
+    # import. nanobind ignores STABLE_ABI on free-threaded builds (no stable ABI exists for them).
+    nanobind_add_module(_cpy6107 FREE_THREADED STABLE_ABI NB_STATIC
         bindings/module.cpp
     )
     target_link_libraries(_cpy6107 PRIVATE cpy6107::framework)

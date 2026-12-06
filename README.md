@@ -38,7 +38,6 @@ Status: **alpha**, tracks WPILib `2027.0.0a8`, Linux x86_64 (glibc >= 2.41).
 | Contribute code | [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 | Report a security problem | [SECURITY.md](SECURITY.md) |
 | Cut a release (maintainers) | [docs/RELEASING.md](docs/RELEASING.md), [CHANGELOG.md](CHANGELOG.md) |
-| Understand the design and plans | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), [docs/PLAN.md](docs/PLAN.md), [docs/PLAN-2.md](docs/PLAN-2.md), [docs/RESEARCH-NOTES.md](docs/RESEARCH-NOTES.md), [docs/TODO.md](docs/TODO.md) |
 
 ## Support and bug reports
 
@@ -62,7 +61,6 @@ See [docs/INSTALL.md](docs/INSTALL.md) for full toolchain prerequisites, CLion s
 1. Create the Python 3.14 venv with the robotpy-native wheels (see `docs/INSTALL.md`).
 2. Open the folder in **CLion** and select the `linux-debug` CMake preset (or use the command line).
 3. Build the project and run `ctest --preset linux-debug --output-on-failure` to verify your local simulation environment.
-4. Open **GitHub Copilot Chat** in CLion and instruct Copilot to read `docs/REQUIREMENTS.md` and `docs/PLAN-2.md`, then implement the next unchecked step.
 
 ## Repository Structure
 
@@ -72,7 +70,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) for full toolchain prerequisites, CLion s
 * `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`: issue forms and the PR checklist.
 * `docs/INSTALL.md`: Detailed setup, prerequisites, and staged GitHub Copilot usage guide.
 * `docs/REQUIREMENTS.md`: Functional and non-functional requirements for SystemCore runtime and multi-OS simulation.
-* `docs/PLAN.md`: Completed initial plan (steps 1–7). `docs/PLAN-2.md`: next-phase plan. `docs/TODO.md`: background and future ideas. `docs/USER-GUIDE.md`: how to use `TimedCommandRobot` from Python.
+* `docs/USER-GUIDE.md`: how to use `TimedCommandRobot` from Python.
 * `CMakeLists.txt` & `CMakePresets.json`: C++23 build configuration supporting host simulation and ARM64 cross-compilation.
 * `cmake/toolchains/systemcore-arm64.cmake`: CMake toolchain template for targeting SystemCore (ARM64 Cortex-A76).
 * `.vscode/`: Untested starter configuration files for VS Code users.

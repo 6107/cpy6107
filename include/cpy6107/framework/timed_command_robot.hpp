@@ -232,15 +232,16 @@ class TimedCommandRobot : public wpi::IterativeRobotBase {
     ///        the overrun callback.
     ///
     /// @param policy Policy to apply from now on.
-    /// @note Not thread-safe; configure before StartCompetition().
+    /// @note The policy is atomic, so changing it while the loop runs is race-free and takes
+    ///       effect from the next hook invocation.
     void SetHookErrorPolicy(HookErrorPolicy policy);
     /// @brief Returns the active HookErrorPolicy.
+    /// @note Thread-safe.
     [[nodiscard]] HookErrorPolicy GetHookErrorPolicy() const;
     /// @brief Returns the number of hook exceptions swallowed under
     ///        HookErrorPolicy::kLogAndContinue.
     ///
-    /// @warning The counter is not atomic; read it from the robot thread (or after
-    ///          StartCompetition() returns) to avoid a data race.
+    /// @note Thread-safe (relaxed atomic); the value may lag the robot thread by a cycle.
     [[nodiscard]] std::uint64_t GetHookErrorCount() const;
 
     /// @brief Registers a callback invoked after a cycle whose loop time exceeded the watchdog
@@ -296,10 +297,10 @@ class TimedCommandRobot : public wpi::IterativeRobotBase {
     wpi::Watchdog watchdog_;                                   ///< Loop overrun watchdog.
     std::function<void()> scheduler_;                          ///< Optional command scheduler.
     std::function<void(const OverrunInfo&)> overrun_callback_; ///< Optional overrun callback.
-    HookErrorPolicy hook_error_policy_ = HookErrorPolicy::kLogAndContinue; ///< Hook policy.
-    std::uint64_t hook_error_count_ = 0; ///< Swallowed hook exceptions.
-    int last_mode_ = -1;                 ///< Last `RobotMode`; -1 before first.
-    bool called_ds_connected_ = false;   ///< DriverStationConnected() fired.
+    std::atomic<HookErrorPolicy> hook_error_policy_{HookErrorPolicy::kLogAndContinue}; ///< Policy.
+    std::atomic<std::uint64_t> hook_error_count_{0}; ///< Swallowed hook exceptions.
+    int last_mode_ = -1;                             ///< Last `RobotMode`; -1 before first.
+    bool called_ds_connected_ = false;               ///< DriverStationConnected() fired.
 };
 
 } // namespace cpy6107::framework

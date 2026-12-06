@@ -21,8 +21,7 @@
 
 namespace cpy6107::core {
 
-// TODO: Hook into same version string as pyproject.toml
-constexpr std::string_view kVersion = "0.1.0-frc2027";
+constexpr std::string_view kVersion = "2027.0.0a8.post15";
 
 [[nodiscard]] constexpr bool IsSimulationBuild() noexcept {
 #ifdef CPY6107_SIMULATION

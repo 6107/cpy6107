@@ -1,14 +1,29 @@
 # Changelog
 
 All notable changes to this project are documented here. The version is
-`<WPILib version>.postN`: `2027.0.0a8.post1` is built against, and requires, `wpilib==2027.0.0a8`.
+`<WPILib version>.postN`: `2027.0.0a8.post1` - `2027.0.0a8.post15` is built against, and requires, `wpilib==2027.0.0a8`.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2027.0.0a8.post14] - Unreleased
+## [2027.0.0a8.post15] - 12/6/2026
+
+### Changed
+- Added python free-threaded support for the C++ library. The C++ library can now be used in a multi-threaded python application without the need to acquire the GIL (Global Interpreter Lock) when calling into the C++ library. This allows for better performance and scalability in multi-threaded applications. Note at the time of this creation, one or more of the robotpy related modules (nt4core, wpilib, ...) that are common to all python-based robots projects do not provide a cp314t wheel, so a truly free-threaded robotpy project is a future goal.
+
+### Added
+- Added start of doxygen-based commenting and documentation for the C++ code. This is a work in progress and will be expanded in future releases to auto-build user documentation from the C++ code. The doxygen comments are in the C++ header files and will be used to generate user documentation for the C++ library.
+
+- Added aarch64 robotpy-native libraries for a SystemCore-arm64 target. This allows the C++ library to be built and tested on aarch64 hardware (such as the Raspberry Pi CM5) and for the Python package to be built and tested on aarch64 hardware. The aarch64 libraries are built in Docker and are included in the Python package.
+
+- Ran tests on a Raspberry Pi CM5 and verified that the C++ library and Python package work correctly on aarch64 hardware. The tests were run in Docker on the Raspberry Pi CM5 and all tests passed.
+
+## [2027.0.0a8.post14] - 11/17/2026
+First clean build and import into a robotpy project and debuggable during simulation. See our
+[2027 Tuner-X](https://github.com/6107/2027-tuner-x) project on github for a working example of this library in action. 2027-tuner-x in turns uses our [lib-6107](https://github.com/6107/frclib-6107) python library that imports the C++ library and provides a pythonic interface to it on top of other things.
 
 ### Changed
 - `TimedCommandRobot` is now a Python subclass of `wpilib.IterativeRobotBase` (isinstance checks and
   WPILib APIs work) that delegates the loop to a private C++ engine (`python/cpy6107/_robot.py`).
+
 - Python method names are snake_case (`robot_periodic`, `set_watchdog_timeout`, `before_user_loop`, ...) to match robotpy 2027; the camelCase names are gone.
 
 ### Added

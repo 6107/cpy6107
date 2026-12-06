@@ -79,6 +79,18 @@ void UpdateTelemetry(wpi::Watchdog& watchdog) {
     return chrono::duration_cast<chrono::nanoseconds>(chrono::duration<double>{seconds.value()});
 }
 
+/// @brief Converts a loop frequency to its period.
+///
+/// @param frequency Loop frequency; must be strictly positive.
+/// @return `1 / frequency`.
+/// @throws std::invalid_argument If @p frequency is zero, negative or NaN.
+[[nodiscard]] second_t PeriodFromFrequency(hertz_t frequency) {
+    if (!(frequency.value() > 0.0)) {
+        throw std::invalid_argument("TimedCommandRobot: frequency must be positive");
+    }
+    return 1 / frequency;
+}
+
 } // namespace
 
 TimedCommandRobot::TimedCommandRobot(second_t period, second_t scheduler_offset)
@@ -109,7 +121,8 @@ TimedCommandRobot::TimedCommandRobot(second_t period, second_t scheduler_offset)
     HAL_ReportUsage("Framework", "TimedCommandRobot");
 }
 
-TimedCommandRobot::TimedCommandRobot(hertz_t frequency) : TimedCommandRobot{1 / frequency} {}
+TimedCommandRobot::TimedCommandRobot(hertz_t frequency)
+    : TimedCommandRobot{PeriodFromFrequency(frequency)} {}
 
 TimedCommandRobot::~TimedCommandRobot() {
     const HAL_NotifierHandle handle = notifier_.exchange(HAL_INVALID_HANDLE);
@@ -188,15 +201,15 @@ void TimedCommandRobot::BeforeUserLoop() {}
 void TimedCommandRobot::AfterUserLoop(const LoopTiming& /*timing*/) {}
 
 void TimedCommandRobot::SetHookErrorPolicy(HookErrorPolicy policy) {
-    hook_error_policy_ = policy;
+    hook_error_policy_.store(policy, std::memory_order_relaxed);
 }
 
 HookErrorPolicy TimedCommandRobot::GetHookErrorPolicy() const {
-    return hook_error_policy_;
+    return hook_error_policy_.load(std::memory_order_relaxed);
 }
 
 std::uint64_t TimedCommandRobot::GetHookErrorCount() const {
-    return hook_error_count_;
+    return hook_error_count_.load(std::memory_order_relaxed);
 }
 
 void TimedCommandRobot::SetOverrunCallback(std::function<void(const OverrunInfo&)> callback) {
@@ -208,10 +221,10 @@ void TimedCommandRobot::RunHook(const char* name, const F& hook) {
     try {
         hook();
     } catch (const std::exception& e) {
-        if (hook_error_policy_ == HookErrorPolicy::kStop) {
+        if (hook_error_policy_.load(std::memory_order_relaxed) == HookErrorPolicy::kStop) {
             throw;
         }
-        ++hook_error_count_;
+        hook_error_count_.fetch_add(1, std::memory_order_relaxed);
         WPILIB_ReportError(wpi::err::Error, "{} threw: {}", name, e.what());
     }
 }

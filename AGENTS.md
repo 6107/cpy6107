@@ -39,6 +39,10 @@ Build output goes to `build-docker/<version>/`. Both a6 and a8 must pass before 
   pip install --no-build-isolation --no-deps -ve .   # --no-deps: host wpilib may differ from the a8 pin
   pytest tests/python      # enforces >= 70% coverage
   ```
+* **Free-threaded (3.14t) check of the bare extension** (robotpy `wpilib` has no cp314t wheels yet):
+  ```bash
+  docker/run.sh bash scripts/check_freethreaded.sh
+  ```
 * **C++ coverage (GCC only):**
   ```bash
   cmake --preset linux-coverage && cmake --build --preset linux-coverage

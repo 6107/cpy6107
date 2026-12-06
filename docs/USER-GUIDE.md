@@ -242,6 +242,12 @@ The loop runs in C++ on the thread that called `start_competition()`.
   "Unexpected return from start_competition()" after a normal stop. It is cosmetic.
 * Hooks are called every cycle even if you do not override them, at the cost of one GIL
   acquire each. Keep Python hooks short: the loop body must fit in the watchdog timeout.
+* **Free-threaded Python (3.14t):** the extension declares free-threading support and keeps the
+  GIL disabled, but robotpy `wpilib` has no cp314t wheels yet, so the full package needs a GIL
+  build for now. `get/set_hook_error_policy` and `get_hook_error_count` are safe from any thread;
+  `set_scheduler`, `add_periodic`, `set_overrun_callback` and `set_watchdog_timeout` must be
+  called before `start_competition()`. Your own hook state needs its own locking when
+  free-threaded.
 
 ## 7. Migrating from `lib_6107` `LoggedRobot`
 
