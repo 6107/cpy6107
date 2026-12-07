@@ -9,7 +9,7 @@ Only **Ubuntu 24.04** is built and tested today; Windows 11 and macOS are planne
 * **C++23 Compiler:**
   * **Windows 11 (planned):** Visual Studio 2026 (or MSVC v144+ toolset with C++23 support).
   * **Ubuntu (24.04+):** GCC 14.x or Clang 19+.
-  * **macOS (planned):** Apple Clang (Xcode 16+) or Homebrew LLVM/Clang 19+.
+  * **macOS (UNVERIFIED):** Apple Clang (Xcode 16+) or Homebrew LLVM/Clang 19+.
 * **IDE:** JetBrains CLion (with the official **GitHub Copilot** plugin installed and signed in).
 
 ### SystemCore Target Cross-Compilation (Raspberry Pi CM5 / ARM64)
@@ -55,8 +55,23 @@ pip install --no-build-isolation --no-deps -ve .   # editable; --no-deps because
 uv build --wheel --no-build-isolation .       # or: python -m build --wheel --no-isolation
 ```
 The build treats warnings as errors (`CPY6107_WARNINGS_AS_ERRORS=ON` in the presets) and generates
-`_cpy6107.pyi` with `nanobind_add_stub`. The `systemcore-arm64` preset builds only the core
-library until aarch64 WPILib libraries are available.
+`_cpy6107.pyi` with `nanobind_add_stub`.
+
+### SystemCore (aarch64) and macOS
+* **Native aarch64 (Raspberry Pi CM5 / SystemCore), verified:** Debian 13 (glibc 2.41), GCC 14,
+  CMake, Ninja and a Python 3.14 venv (`uv venv --python 3.14`) with
+  `uv pip install --prerelease=allow wpilib==2027.0.0a8 ...` (the aarch64 wheels exist). Then
+  `cmake --workflow --preset linux-ci` builds, lints and tests everything, including Python.
+* **Cross-compile from x86 Linux (core + framework only):**
+  ```bash
+  bash scripts/fetch_aarch64_native.sh 2027.0.0a8 build/aarch64-native
+  cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=$PWD/build/aarch64-native/native
+  cmake --build --preset systemcore-arm64
+  ```
+  The Python extension and tests are not cross-compiled; build them on the device.
+* **macOS (Apple Silicon), UNVERIFIED:** `macos-debug`, `macos-release` and `macos-ci`
+  presets exist and mirror the Linux ones (Apple Clang, no clang-tidy step yet), but have not been
+  run on a Mac. The extension's rpath for the robotpy libraries is not set on macOS yet.
 
 ### One command: build, lint, test
 ```bash

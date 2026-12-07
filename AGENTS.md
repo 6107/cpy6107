@@ -49,9 +49,9 @@ Build output goes to `build-docker/<version>/`. Both a6 and a8 must pass before 
   cmake --build --preset linux-coverage --target coverage
   ```
 
-### Windows 11 and macOS
-Not supported yet: there are no `windows-*` or `macos-*` presets (see `docs/PLAN-2.md`, steps 2d and 7b).
-Do not document or invent commands for them until the presets exist.
+### Windows 11, macOS and SystemCore (aarch64)
+* `windows-*` and `macos-*` presets exist but are **unverified** (no Windows/macOS host has run them; see `docs/PLAN-2.md`, steps 2d and 7b). Treat them as drafts; do not claim they pass.
+* aarch64 (Debian 13, e.g. the CM5) builds and tests natively with `cmake --workflow --preset linux-ci`. From an x86 host, `bash scripts/fetch_aarch64_native.sh` then `cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=<dir>/native` cross-compiles core + framework (see `docs/INSTALL.md`).
 
 ## Agent Verification Checklist
 Before completing any task or submitting a PR, you MUST verify:

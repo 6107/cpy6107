@@ -3,7 +3,7 @@
 ## Project Purpose & Target Platforms
 You are assisting with `cpy6107`, a C++23 robotics library for **FRC 2027**.
 - **Robot Runtime Client:** **SystemCore** controller (Raspberry Pi Compute Module 5, 64-bit ARM Cortex-A76, Linux ARM64).
-- **Simulation Hosts:** **Ubuntu 24.04** (x64) is the only host built and tested today. Windows 11, macOS and SystemCore framework/Python builds are planned (`docs/PLAN-2.md`).
+- **Simulation Hosts:** **Ubuntu 24.04** (x64) and native **aarch64 Debian 13** (CM5) are built and tested. Windows 11 and macOS presets exist but are unverified (`docs/PLAN-2.md`).
 - **Python:** 3.14 (GIL enabled), exposed through nanobind. WPILib 2027 libraries come from the `robotpy-native` wheels (`wpilib==2027.0.0a6`), not from a WPILib source build.
 
 ## Staged Development Workflow
@@ -30,4 +30,4 @@ Put the venv on `PATH` first (`export PATH=$PWD/.venv/bin:$PATH`); see `AGENTS.m
 - **Same with Clang 19:** replace `linux-debug` with `linux-clang-debug`
 - **Python:** `pip install --no-build-isolation -ve . && pytest tests/python`
 - **Coverage:** `cmake --preset linux-coverage && cmake --build --preset linux-coverage --target coverage`
-- **Cross-compile SystemCore ARM64 (core library only):** `cmake --preset systemcore-arm64 && cmake --build --preset systemcore-arm64`
+- **Cross-compile SystemCore ARM64 (core + framework):** `bash scripts/fetch_aarch64_native.sh && cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=$PWD/build/aarch64-native/native && cmake --build --preset systemcore-arm64`

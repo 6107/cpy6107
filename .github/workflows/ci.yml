@@ -116,7 +116,7 @@ jobs:
           pytest tests/python
 
   systemcore-cross-compile:
-    name: SystemCore ARM64 Cross-Compile
+    name: SystemCore ARM64 Cross-Compile (core + framework)
     runs-on: ubuntu-24.04
 
     steps:
@@ -130,8 +130,43 @@ jobs:
           sudo update-alternatives --install /usr/bin/aarch64-linux-gnu-gcc aarch64-linux-gnu-gcc /usr/bin/aarch64-linux-gnu-gcc-14 100
           sudo update-alternatives --install /usr/bin/aarch64-linux-gnu-g++ aarch64-linux-gnu-g++ /usr/bin/aarch64-linux-gnu-g++-14 100
 
+      - name: Fetch the aarch64 robotpy-native libraries
+        run: bash scripts/fetch_aarch64_native.sh 2027.0.0a8 "$RUNNER_TEMP/aarch64-native"
+
       - name: Configure CMake (systemcore-arm64)
-        run: cmake --preset systemcore-arm64
+        run: cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR="$RUNNER_TEMP/aarch64-native/native"
 
       - name: Build SystemCore ARM64 Target
         run: cmake --build --preset systemcore-arm64
+
+  # UNVERIFIED: never run on a Mac yet, so it may not fail the workflow until it is green.
+  macos-simulation:
+    name: Simulation Build & Test (macOS arm64, a8, unverified)
+    runs-on: macos-14
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install toolchain and Python dependencies
+        run: |
+          brew install ninja
+          python -m venv .venv
+          .venv/bin/pip install --pre "wpilib==2027.0.0a8" nanobind scikit-build-core pytest pytest-cov
+
+      - name: Configure, build and test
+        run: |
+          . .venv/bin/activate
+          cmake --workflow --preset macos-ci
+
+  # Native aarch64 build and test; a8 needs glibc >= 2.41, hence the Debian trixie image.
+  docker-simulation-arm64:
+    name: Simulation Build & Test, Docker (aarch64, linux-ci)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v5
+      - name: Configure, build, lint and test
+        run: docker/run.sh cmake --workflow --preset linux-ci

@@ -14,7 +14,7 @@ name = "cpy6107"
 #            - CHANGELOG.md
 #            - include/cpy6107/core/version.hpp
 #
-version = "2027.0.0a8.post15" # <WPILib version>.postN; see docs/RELEASING.md
+version = "2027.0.0a8.post16" # <WPILib version>.postN; see docs/RELEASING.md
 description = "C++23 TimedCommandRobot with a settable loop watchdog for FRC 2027 (robotpy), via nanobind"
 readme = "README.md"
 license = "BSD-3-Clause"

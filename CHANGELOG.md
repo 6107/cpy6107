@@ -1,8 +1,21 @@
 # Changelog
 
 All notable changes to this project are documented here. The version is
-`<WPILib version>.postN`: `2027.0.0a8.post1` - `2027.0.0a8.post15` is built against, and requires, `wpilib==2027.0.0a8`.
+`<WPILib version>.postN`: `2027.0.0a8.post1` - `2027.0.0a8.post16` is built against, and requires, `wpilib==2027.0.0a8`.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [2027.0.0a8.post16] - Unreleased
+
+Previously reported in .post16, the arm64 wheels were not fully built. This release corrects that issue.
+
+### Changed
+
+- Added aarch64 robotpy-native libraries for a SystemCore-arm64 target. This allows the C++ library to be built and tested on aarch64 hardware (such as the Raspberry Pi CM5) and for the Python package to be built and tested on aarch64 hardware. The aarch64 libraries are built in Docker and are included in the Python package.
+
+- Ran tests on a Raspberry Pi CM5 and verified that the C++ library and Python package work correctly on aarch64 hardware. The tests were run in Docker on the Raspberry Pi CM5 and all tests passed.
+- 
+### Added
+
 
 ## [2027.0.0a8.post15] - 12/6/2026
 
@@ -11,10 +24,6 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - Added start of doxygen-based commenting and documentation for the C++ code. This is a work in progress and will be expanded in future releases to auto-build user documentation from the C++ code. The doxygen comments are in the C++ header files and will be used to generate user documentation for the C++ library.
-
-- Added aarch64 robotpy-native libraries for a SystemCore-arm64 target. This allows the C++ library to be built and tested on aarch64 hardware (such as the Raspberry Pi CM5) and for the Python package to be built and tested on aarch64 hardware. The aarch64 libraries are built in Docker and are included in the Python package.
-
-- Ran tests on a Raspberry Pi CM5 and verified that the C++ library and Python package work correctly on aarch64 hardware. The tests were run in Docker on the Raspberry Pi CM5 and all tests passed.
 
 ## [2027.0.0a8.post14] - 11/17/2026
 First clean build and import into a robotpy project and debuggable during simulation. See our
