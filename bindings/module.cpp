@@ -4,12 +4,15 @@
 // can be a drop-in for commands2.TimedCommandRobot. The class is duck-typed against wpilib.run():
 // it only needs start_competition() / end_competition().
 
-#include "cpy6107/framework/timed_command_robot.hpp"
-
+// clang-format off
+// nanobind (Python.h) must precede every other include, or Python 3.15 redefines _POSIX_C_SOURCE.
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/function.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/trampoline.h>
+
+#include "cpy6107/framework/timed_command_robot.hpp"
+// clang-format on
 
 #include <chrono>
 #include <functional>

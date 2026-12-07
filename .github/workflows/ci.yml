@@ -10,17 +10,18 @@ jobs:
   # a8 needs glibc >= 2.41 (Ubuntu 24.04 has 2.39), so it runs in the project's Debian trixie image
   # via docker/run.sh, the same command developers use locally.
   docker-simulation:
-    name: Simulation Build & Test, Docker (wpilib ${{ matrix.wpilib }}, ${{ matrix.preset }})
+    name: Simulation Build & Test, Docker (wpilib ${{ matrix.wpilib }}, Python ${{ matrix.python }}, ${{ matrix.preset }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         wpilib: ["2027.0.0a8"]
+        python: ["3.14", "3.15"]
         preset: [linux-ci, linux-clang-ci]
     steps:
       - uses: actions/checkout@v5
       - name: Configure, build, lint and test
-        run: docker/run.sh --wpilib ${{ matrix.wpilib }} cmake --workflow --preset ${{ matrix.preset }}
+        run: docker/run.sh --wpilib ${{ matrix.wpilib }} --python ${{ matrix.python }} cmake --workflow --preset ${{ matrix.preset }}
 
   sanitizers:
     name: Sanitizers, Docker (${{ matrix.preset }})

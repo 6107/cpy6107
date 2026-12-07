@@ -25,14 +25,18 @@ Needs only Docker.
 
 ```bash
 python3 scripts/check_release.py                 # version / WPILib pin / CHANGELOG consistent
-docker/run.sh docker/build-dist.sh               # dist/*.tar.gz and dist/*.whl
-docker/test-wheel.sh                             # install the wheel in a pristine container, run pytest
+docker/run.sh docker/build-dist.sh --sdist       # sdist + cp314 wheel in dist/
+docker/run.sh --python 3.15 docker/build-dist.sh # cp315 wheel (adds to dist/)
+docker/test-wheel.sh 3.14                        # install the cp314 wheel in a pristine container, run pytest
+docker/test-wheel.sh 3.15
 ```
 
-`build-dist.sh` builds the sdist and the wheel with isolated builds (this also proves that
-`build-system.requires` is sufficient), runs `auditwheel show` and `auditwheel repair`.
-`test-wheel.sh` installs the wheel into a clean `python:3.14-trixie` container that has no compiler
-and no repository sources on the path, which is what a team installing from PyPI gets.
+Wheels are per interpreter (`cp314-cp314`, `cp315-cp315`), not abi3, so each is compiled against
+its own Python; the release workflow builds a matrix of both and uploads them with one sdist.
+`build-dist.sh` builds the wheel (and with `--sdist` the sdist) with isolated builds (this also
+proves that `build-system.requires` is sufficient), runs `auditwheel show` and `auditwheel repair`.
+`test-wheel.sh` installs the wheel into a clean `python:<version>-trixie` container that has no
+compiler and no repository sources on the path, which is what a team installing from PyPI gets.
 
 To inspect what shipped: `unzip -l dist/*.whl` and `tar tzf dist/*.tar.gz`. The wheel must contain
 `cpy6107/__init__.py`, `_cpy6107*.so`, `_cpy6107.pyi`, `py.typed` and no `libwpi*.so`.

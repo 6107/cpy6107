@@ -4,18 +4,20 @@ All notable changes to this project are documented here. The version is
 `<WPILib version>.postN`: `2027.0.0a8.post1` - `2027.0.0a8.post16` is built against, and requires, `wpilib==2027.0.0a8`.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2027.0.0a8.post16] - Unreleased
+## [2027.0.0a8.post16] - 12/7/2026
 
-Previously reported in .post16, the arm64 wheels were not fully built. This release corrects that issue.
+Previously reported in .post16, the arm64 wheels were not fully built. This release corrects that issue. In addition it brings in python 3.15 support as well.
 
 ### Changed
 
 - Added aarch64 robotpy-native libraries for a SystemCore-arm64 target. This allows the C++ library to be built and tested on aarch64 hardware (such as the Raspberry Pi CM5) and for the Python package to be built and tested on aarch64 hardware. The aarch64 libraries are built in Docker and are included in the Python package.
 
 - Ran tests on a Raspberry Pi CM5 and verified that the C++ library and Python package work correctly on aarch64 hardware. The tests were run in Docker on the Raspberry Pi CM5 and all tests passed.
-- 
+
 ### Added
 
+- Python 3.15 support (which is only what will be on the SystemCore-arm64 target)
+- Per-interpreter wheels (`cp314`, `cp315`) instead of abi3; `release.yml` builds a Python matrix. `bindings/module.cpp` includes nanobind first (Python 3.15 `_POSIX_C_SOURCE` redefinition). Verified with `docker/run.sh --python 3.15` and `docker/test-wheel.sh 3.15`.
 
 ## [2027.0.0a8.post15] - 12/6/2026
 

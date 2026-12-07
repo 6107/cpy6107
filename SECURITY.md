@@ -16,6 +16,9 @@ so those times are goals, not guarantees.
 
 ## Scope
 
-cpy6107 is robot-side library code. Examples of what to report: memory-safety problems in the C++ or
-bindings, unsafe handling of data coming from the network or driver station, and problems in the
-release workflow or its dependencies. Bugs in WPILib or robotpy themselves belong upstream.
+cpy6107 is robot-side library code. Examples of what to report:
+ - memory-safety problems in the C++ or bindings, 
+ - unsafe handling of data coming from the network or driver station, and 
+ - problems in the release workflow or its dependencies. 
+ 
+Bugs in WPILib or robotpy themselves belong upstream.

@@ -21,23 +21,31 @@ permissions:
 
 jobs:
   build:
-    name: Build sdist and wheel (WPILib from pyproject)
+    name: Build wheel, Python ${{ matrix.python }} (WPILib from pyproject)
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        python: ["3.14", "3.15"]
     steps:
       - uses: actions/checkout@v5
 
       - name: Check tag, version and WPILib pin agree
         run: python3 scripts/check_release.py "${GITHUB_REF_NAME}"
 
+      # One wheel per interpreter (cp314, cp315); the sdist is built once, by the 3.14 job.
       - name: Build in the glibc 2.41 image
-        run: docker/run.sh docker/build-dist.sh
+        run: |
+          sdist=""
+          [[ "${{ matrix.python }}" == "3.14" ]] && sdist="--sdist"
+          docker/run.sh --python ${{ matrix.python }} docker/build-dist.sh $sdist
 
       - name: Test the wheel in a clean container
-        run: docker/test-wheel.sh
+        run: docker/test-wheel.sh ${{ matrix.python }}
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dist
+          name: dist-${{ matrix.python }}
           path: dist/*
           if-no-files-found: error
 
@@ -50,7 +58,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: dist, path: dist }
+        with: { pattern: "dist-*", merge-multiple: true, path: dist }
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
@@ -64,5 +72,5 @@ jobs:
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: dist, path: dist }
+        with: { pattern: "dist-*", merge-multiple: true, path: dist }
       - uses: pypa/gh-action-pypi-publish@release/v1

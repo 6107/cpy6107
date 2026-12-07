@@ -12,6 +12,7 @@ export PATH=$PWD/.venv/bin:$PATH   # CMake finds the native libraries via this P
 ```bash
 docker/run.sh                                           # cmake --workflow --preset linux-ci
 docker/run.sh --wpilib 2027.0.0a6 cmake --workflow --preset linux-clang-ci
+docker/run.sh --python 3.15 cmake --workflow --preset linux-ci   # Python 3.15 (wheels are per-interpreter, not abi3; unverified)
 ```
 Build output goes to `build-docker/<version>/`. Both a6 and a8 must pass before finishing a change that touches `src/framework`, `bindings` or `cmake`. After editing `LoopBody()`, run `python scripts/check_loopfunc.py <allwpilib tag>`.
 

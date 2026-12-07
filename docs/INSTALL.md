@@ -32,6 +32,7 @@ docker/run.sh                                           # cmake --workflow --pre
 docker/run.sh cmake --workflow --preset linux-clang-ci  # any command works
 docker/run.sh cmake --workflow --preset linux-coverage-ci
 docker/run.sh --wpilib 2027.0.0a6 cmake --workflow --preset linux-ci   # another WPILib release
+docker/run.sh --python 3.15 cmake --workflow --preset linux-ci        # another Python (3.14 default)
 docker/run.sh bash                                      # interactive shell
 docker/run.sh --rebuild bash                            # rebuild the image first
 ```

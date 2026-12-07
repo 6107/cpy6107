@@ -13,8 +13,11 @@ arch="$(uname -m)"
 raw="$(mktemp -d)"
 trap 'rm -rf "$raw"' EXIT
 
-rm -rf dist && mkdir dist
-python -m build --sdist --outdir dist .              # isolated: installs build-system.requires
+# Wheels are per interpreter (cp314, cp315, ...): run this once per image, with --sdist on one.
+mkdir -p dist
+if [[ "${1:-}" == "--sdist" ]]; then
+    python -m build --sdist --outdir dist .          # isolated: installs build-system.requires
+fi
 python -m build --wheel --outdir "$raw" .
 
 excludes=()
