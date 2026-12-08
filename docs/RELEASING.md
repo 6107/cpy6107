@@ -32,7 +32,11 @@ docker/test-wheel.sh 3.15
 ```
 
 Wheels are per interpreter (`cp314-cp314`, `cp315-cp315`), not abi3, so each is compiled against
-its own Python; the release workflow builds a matrix of both and uploads them with one sdist.
+its own Python; the release workflow builds Python 3.14 and 3.15 for three platforms (linux x86_64
+and linux aarch64 via Docker on `ubuntu-24.04` / `ubuntu-24.04-arm`, tagged `manylinux_2_41`;
+Windows x64 via `windows-2022` + `setup-python`) and uploads the six wheels with one sdist.
+The Windows job is **unverified** (no Windows host has built it yet; PLAN-2 2d/8f), and the
+linux-aarch64 wheels have only been built natively by hand on a CM5, not by this workflow.
 `build-dist.sh` builds the wheel (and with `--sdist` the sdist) with isolated builds (this also
 proves that `build-system.requires` is sufficient), runs `auditwheel show` and `auditwheel repair`.
 `test-wheel.sh` installs the wheel into a clean `python:<version>-trixie` container that has no

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The version is
 `<WPILib version>.postN`: `2027.0.0a8.post1` - `2027.0.0a8.post16` is built against, and requires, `wpilib==2027.0.0a8`.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2027.0.0a8.post17] - 12/8/2026
+
+### Changed
+
+n/a
+
+### Added
+
+Added precompiled windows-x64, linux-x86_64, and linux-arm64 wheels.
+
 ## [2027.0.0a8.post16] - 12/7/2026
 
 Previously reported in .post16, the arm64 wheels were not fully built. This release corrects that issue. In addition it brings in python 3.15 support as well.

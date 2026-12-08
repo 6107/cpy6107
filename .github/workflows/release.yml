@@ -20,24 +20,30 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build wheel, Python ${{ matrix.python }} (WPILib from pyproject)
-    runs-on: ubuntu-24.04
+  # One wheel per platform and interpreter: {linux x86_64, linux aarch64, windows x64} x {3.14, 3.15}.
+  # The sdist is built once, by linux-x86_64 / 3.14.
+  build-linux:
+    name: Wheel linux-${{ matrix.arch }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: true
       matrix:
         python: ["3.14", "3.15"]
+        arch: [x86_64, aarch64]
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v5
 
       - name: Check tag, version and WPILib pin agree
         run: python3 scripts/check_release.py "${GITHUB_REF_NAME}"
 
-      # One wheel per interpreter (cp314, cp315); the sdist is built once, by the 3.14 job.
+      # manylinux_2_41 because the robotpy-native libraries need glibc 2.41 (Debian trixie image).
       - name: Build in the glibc 2.41 image
         run: |
           sdist=""
-          [[ "${{ matrix.python }}" == "3.14" ]] && sdist="--sdist"
+          [[ "${{ matrix.python }}" == "3.14" && "${{ matrix.arch }}" == "x86_64" ]] && sdist="--sdist"
           docker/run.sh --python ${{ matrix.python }} docker/build-dist.sh $sdist
 
       - name: Test the wheel in a clean container
@@ -45,12 +51,54 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dist-${{ matrix.python }}
+          name: dist-linux-${{ matrix.arch }}-${{ matrix.python }}
           path: dist/*
           if-no-files-found: error
 
+  # UNVERIFIED: no Windows host has built this yet (docs/PLAN-2.md 2d, 8f).
+  build-windows:
+    name: Wheel windows-x64, Python ${{ matrix.python }}
+    runs-on: windows-2022
+    strategy:
+      fail-fast: true
+      matrix:
+        python: ["3.14", "3.15"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+
+      - name: Check tag, version and WPILib pin agree
+        run: python scripts/check_release.py "${GITHUB_REF_NAME}"
+
+      # Isolated build installs build-system.requires, including the win_amd64 robotpy-native wheels.
+      - name: Build the wheel
+        run: |
+          python -m pip install build
+          python -m build --wheel --outdir dist .
+
+      - name: Test the wheel in a clean virtualenv
+        run: |
+          python -m venv "$RUNNER_TEMP/v"
+          "$RUNNER_TEMP/v/Scripts/python" -m pip install --pre dist/*.whl pytest
+          cp -r tests/python "$RUNNER_TEMP/t"
+          cd "$RUNNER_TEMP/t"
+          "$RUNNER_TEMP/v/Scripts/python" -m pytest -q -p no:cacheprovider .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows-x64-${{ matrix.python }}
+          path: dist/*.whl
+          if-no-files-found: error
+
   testpypi:
-    needs: build
+    needs: [build-linux, build-windows]
     if: github.event_name == 'push' || inputs.target == 'testpypi'
     runs-on: ubuntu-24.04
     environment: testpypi
