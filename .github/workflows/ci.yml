@@ -77,7 +77,7 @@ jobs:
           sudo update-alternatives --install /usr/bin/aarch64-linux-gnu-g++ aarch64-linux-gnu-g++ /usr/bin/aarch64-linux-gnu-g++-14 100
 
       - name: Fetch the aarch64 robotpy-native libraries
-        run: bash scripts/fetch_aarch64_native.sh 2027.1.0b1 "$RUNNER_TEMP/aarch64-native"
+        run: bash scripts/fetch_aarch64_native.sh 2027.1.0b1 "$RUNNER_TEMP/aarch64-native" 3.15
 
       - name: Configure CMake (systemcore-arm64)
         run: cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR="$RUNNER_TEMP/aarch64-native/native"
@@ -87,15 +87,19 @@ jobs:
 
   # UNVERIFIED: never run on a Mac yet, so it may not fail the workflow until it is green.
   macos-simulation:
-    name: Simulation Build & Test (macOS arm64, beta, unverified)
+    name: Simulation Build & Test (macOS arm64, Python ${{ matrix.python }}, unverified)
     runs-on: macos-14
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.15"]
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.14"
+          python-version: ${{ matrix.python }}
 
       - name: Install toolchain and Python dependencies
         run: |
@@ -110,9 +114,13 @@ jobs:
 
   # Native aarch64 build and test; the beta needs glibc >= 2.41, hence the Debian trixie image.
   docker-simulation-arm64:
-    name: Simulation Build & Test, Docker (aarch64, linux-ci)
+    name: Simulation Build & Test, Docker (aarch64, Python ${{ matrix.python }}, linux-ci)
     runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.14", "3.15"]
     steps:
       - uses: actions/checkout@v5
       - name: Configure, build, lint and test
-        run: docker/run.sh cmake --workflow --preset linux-ci
+        run: docker/run.sh --python ${{ matrix.python }} cmake --workflow --preset linux-ci

@@ -16,6 +16,7 @@ jobs:
     name: CodeQL Static Security Analysis (${{ matrix.language }})
     runs-on: ubuntu-24.04
     # The beta needs glibc >= 2.41; the C++ job runs in Debian trixie (python jobs run on the host).
+    # Scanned on Python 3.14 only: CodeQL analyses the source, which is the same for 3.14 and 3.15.
     container: ${{ matrix.language == 'cpp' && 'python:3.14-trixie' || '' }}
     permissions:
       actions: read

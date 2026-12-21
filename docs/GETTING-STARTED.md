@@ -11,7 +11,7 @@ x86_64, and has not yet been run on a SystemCore. Read [Limitations](#limitation
 
 | Need | Details |
 | --- | --- |
-| Python | 3.14 |
+| Python | 3.15 (primary) or 3.14 |
 | WPILib / robotpy | `wpilib==2027.1.0b1` (cpy6107 pins exactly this) |
 | OS | Linux x86_64 with **glibc >= 2.41** (Debian 13, Ubuntu 25.04+). Ubuntu 24.04 has 2.39: use the Docker image (section 2). Windows, macOS and SystemCore wheels do not exist yet. |
 | Source builds only | g++ 14+ (or Clang 19+), CMake >= 3.28, Ninja |
@@ -98,7 +98,7 @@ use cpy6107 in simulation and unit tests only.
 | --- | --- |
 | `ImportError: ... libwpilibc.so` or `libwpiHal.so` not found | `wpilib` and `cpy6107` are from different WPILib releases, or `robotpy-native-*` is missing. `pip install --pre "wpilib==<the version cpy6107 pins>"`. |
 | `GLIBC_2.41 not found` / pip cannot find `robotpy-native-wpihal` | Your glibc is older than 2.41. Use Debian 13 / Ubuntu 25.04+ or the Docker image. |
-| `ERROR: No matching distribution` for cpy6107 | No wheel for your platform/Python; use Python 3.14 on Linux x86_64. |
+| `ERROR: No matching distribution` for cpy6107 | No wheel for your platform/Python; use Python 3.14 or 3.15 on Linux x86_64/aarch64 or Windows x64. |
 | My `robot_periodic` / `teleop_periodic` never runs | Misspelled or camelCase name. Use snake_case. |
 | "Loop overrun" messages | Your code takes longer than the watchdog timeout. Raise it with `set_watchdog_timeout()` or find the slow code with `add_watchdog_epoch("name")` / `print_watchdog_epochs()`. |
 | `ValueError` from the constructor | `period <= 0` or `scheduler_offset < 0`; both are in seconds, not milliseconds. |

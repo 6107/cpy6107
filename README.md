@@ -58,7 +58,7 @@ Status: **beta**, tracks robotpy / WPILib `2027.1.0b1` (allwpilib `v2027.1-1.0-b
 
 See [docs/INSTALL.md](docs/INSTALL.md) for full toolchain prerequisites, CLion setup, cross-compilation setup, and GitHub Copilot staged workflow instructions.
 
-1. Create the Python 3.14 venv with the robotpy-native wheels (see `docs/INSTALL.md`).
+1. Create the Python 3.14 or 3.15 venv with the robotpy-native wheels (see `docs/INSTALL.md`).
 2. Open the folder in **CLion** and select the `linux-debug` CMake preset (or use the command line).
 3. Build the project and run `ctest --preset linux-debug --output-on-failure` to verify your local simulation environment.
 

@@ -60,12 +60,12 @@ The build treats warnings as errors (`CPY6107_WARNINGS_AS_ERRORS=ON` in the pres
 
 ### SystemCore (aarch64) and macOS
 * **Native aarch64 (Raspberry Pi CM5 / SystemCore), verified:** Debian 13 (glibc 2.41), GCC 14,
-  CMake, Ninja and a Python 3.14 venv (`uv venv --python 3.14`) with
+  CMake, Ninja and a Python venv (`uv venv --python 3.15` or 3.14) with
   `uv pip install --prerelease=allow wpilib==2027.1.0b1 ...` (the aarch64 wheels exist). Then
   `cmake --workflow --preset linux-ci` builds, lints and tests everything, including Python.
 * **Cross-compile from x86 Linux (core + framework only):**
   ```bash
-  bash scripts/fetch_aarch64_native.sh 2027.1.0b1 build/aarch64-native
+  bash scripts/fetch_aarch64_native.sh 2027.1.0b1 build/aarch64-native   # optional 3rd arg: Python version (3.14 default)
   cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=$PWD/build/aarch64-native/native
   cmake --build --preset systemcore-arm64
   ```
