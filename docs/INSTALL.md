@@ -9,7 +9,7 @@ Only **Ubuntu 24.04** is built and tested today; Windows 11 and macOS are planne
 * **C++23 Compiler:**
   * **Windows 11 (planned):** Visual Studio 2026 (or MSVC v144+ toolset with C++23 support).
   * **Ubuntu (24.04+):** GCC 14.x or Clang 19+.
-  * **macOS (UNVERIFIED):** Apple Clang (Xcode 16+) or Homebrew LLVM/Clang 19+.
+  * **macOS (UNVERIFIED):** Apple Clang (Xcode 16+) or Homebrew LLVM/Clang 19+. Verify with `scripts/macos/run_all.sh` (`docs/MACOS-VERIFICATION.md`).
 * **IDE:** JetBrains CLion (with the official **GitHub Copilot** plugin installed and signed in).
 
 ### SystemCore Target Cross-Compilation (Raspberry Pi CM5 / ARM64)

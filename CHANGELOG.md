@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The version is
 (allwpilib `v2027.1-1.0-beta`).
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2027.1.0b1.post1] - 12/21/2026
+## [2027.1.0b1.post1] - 12/21githbuy/2026
 ### Changed
 - **Breaking:** hooks renamed to match the WPILib beta: `*Init`/`*_init` -> `*Start`/`*_start`, `*Exit`/`*_exit` -> `*End`/`*_end`, `SimulationInit` -> `SimulationStart`. No aliases for alpha names.
 - `LoopBody()` re-synced with the beta `LoopFunc()`; the loop overrun is now reported through a `wpi::util::Alert`.

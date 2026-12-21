@@ -22,3 +22,9 @@ Thumbs.db
 networktables.json
 build-docker/
 dist/
+
+macos-logs/
+macos-logs-*.tar.gz
+dist-macos/
+.venv-macos*/
+_skbuild/
