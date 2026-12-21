@@ -88,7 +88,7 @@ cpy6107 needs glibc >= 2.41, so use the Docker image (`docs/INSTALL.md`):
 
 ```bash
 docker/run.sh docker/build-dist.sh                   # builds dist/cpy6107-*.whl
-docker/test-lib6107.sh -- tests                      # lib_6107 tests, unmodified lib_6107
+docker/test-lib6107.sh --python 3.15 -- tests        # lib_6107 tests, unmodified lib_6107 (needs 3.15)
 docker/test-lib6107.sh \
     --overlay docs/lib_6107-proposed/loggedrobot.py=src/lib_6107/pykit/loggedrobot.py \
     --overlay docs/lib_6107-proposed/test_loggedrobot.py=tests/pykit/test_loggedrobot.py \
