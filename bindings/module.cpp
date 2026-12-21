@@ -43,7 +43,7 @@ using wpi::units::second_t;
 
 class PyTimedCommandRobot : public TimedCommandRobot {
   public:
-    NB_TRAMPOLINE(TimedCommandRobot, 19);
+    NB_TRAMPOLINE(TimedCommandRobot);
 
     PyTimedCommandRobot(double period, double scheduler_offset)
         : TimedCommandRobot(second_t{period}, second_t{scheduler_offset}) {}

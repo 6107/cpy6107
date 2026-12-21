@@ -85,11 +85,12 @@ jobs:
       - name: Build SystemCore ARM64 Target
         run: cmake --build --preset systemcore-arm64
 
-  # UNVERIFIED: never run on a Mac yet, so it may not fail the workflow until it is green.
+  # Python 3.14 passed on a real Mac (macos-ci preset); 3.15 segfaulted in robotpy-tunables on 3.15.0b1
+  # and was never re-verified, so only 3.15 is allowed to fail.
   macos-simulation:
-    name: Simulation Build & Test (macOS arm64, Python ${{ matrix.python }}, unverified)
+    name: Simulation Build & Test (macOS arm64, Python ${{ matrix.python }})
     runs-on: macos-14
-    continue-on-error: true
+    continue-on-error: ${{ matrix.python == '3.15' }}
     strategy:
       fail-fast: false
       matrix:

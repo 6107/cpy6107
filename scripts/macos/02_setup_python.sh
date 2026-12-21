@@ -27,7 +27,7 @@ create_venv() {
         "$interp" -m venv "$venv"
     elif command -v uv >/dev/null; then
         echo "no python$ver on PATH; using uv to provide it"
-        uv venv --python "$ver" "$venv"
+        uv venv --seed --python "$ver" "$venv"
     else
         echo "no python$ver found and no uv; pass the interpreter path as the 2nd argument"
         return 1

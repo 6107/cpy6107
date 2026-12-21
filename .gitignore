@@ -26,5 +26,9 @@ dist/
 macos-logs/
 macos-logs-*.tar.gz
 dist-macos/
+dist-win/
+.venv-win*/
+build-wheel-test-*/
+win-ci-*.log
 .venv-macos*/
 _skbuild/
