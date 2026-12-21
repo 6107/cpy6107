@@ -7,7 +7,7 @@ on:
     branches: [ main, develop ]
 
 jobs:
-  # a8 needs glibc >= 2.41 (Ubuntu 24.04 has 2.39), so it runs in the project's Debian trixie image
+  # The beta needs glibc >= 2.41 (Ubuntu 24.04 has 2.39), so it runs in the project's Debian trixie image
   # via docker/run.sh, the same command developers use locally.
   docker-simulation:
     name: Simulation Build & Test, Docker (wpilib ${{ matrix.wpilib }}, Python ${{ matrix.python }}, ${{ matrix.preset }})
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        wpilib: ["2027.0.0a8"]
+        wpilib: ["2027.1.0b1"]
         python: ["3.14", "3.15"]
         preset: [linux-ci, linux-clang-ci]
     steps:
@@ -38,83 +38,28 @@ jobs:
       - name: Configure, build and test
         run: docker/run.sh cmake --workflow --preset ${{ matrix.preset }}
 
-  # a6 on the plain Ubuntu runner (glibc 2.39). Windows/macOS presets: see docs/TODO.md.
-  host-simulation:
-    name: Simulation Build & Test (a6, ${{ matrix.preset }})
+  # Coverage and the wheel build run in the Docker image too (the beta needs glibc >= 2.41).
+  coverage:
+    name: Coverage (C++ >= 70%, Python >= 70%), Docker
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: C++ line coverage
+        run: docker/run.sh cmake --workflow --preset linux-coverage-ci
+
+  python-package:
+    name: Python Package Build and Wheel Test (${{ matrix.python }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        preset: [linux-ci, linux-clang-ci]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - name: Install toolchain and Python dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y g++-14 clang-19 ninja-build
-          python -m venv .venv
-          .venv/bin/pip install --pre "wpilib==2027.0.0a6" nanobind scikit-build-core pytest pytest-cov gcovr ruff mypy clang-format==19.1.7 clang-tidy==19.1.0.1
-
-      - name: Configure, build, lint and test (${{ matrix.preset }})
-        run: |
-          . .venv/bin/activate
-          cmake --workflow --preset ${{ matrix.preset }}
-
-  coverage:
-    name: Coverage (C++ and Python, >= 70%)
-    runs-on: ubuntu-24.04
+        python: ["3.14", "3.15"]
     steps:
       - uses: actions/checkout@v5
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - name: Install toolchain and Python dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y g++-14 ninja-build
-          python -m venv .venv
-          .venv/bin/pip install --pre "wpilib==2027.0.0a6" nanobind scikit-build-core pytest pytest-cov gcovr
-
-      - name: C++ line coverage
-        run: |
-          . .venv/bin/activate
-          cmake --preset linux-coverage -DPython_EXECUTABLE=$PWD/.venv/bin/python
-          cmake --build --preset linux-coverage
-          cmake --build --preset linux-coverage --target coverage
-
-      - name: Python coverage
-        run: |
-          . .venv/bin/activate
-          CXX=g++-14 pip install --no-build-isolation --no-deps -e .
-          pytest tests/python
-
-  python-package:
-    name: Python Package Build
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
-      - name: Build and install the extension
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y g++-14 ninja-build
-          pip install --pre "wpilib==2027.0.0a6" nanobind scikit-build-core pytest
-          pip install pytest-cov
-          CXX=g++-14 pip install --no-build-isolation --no-deps -ve .
-          pytest tests/python
+      - name: Build the wheel
+        run: docker/run.sh --python ${{ matrix.python }} docker/build-dist.sh
+      - name: Test the wheel in a clean container
+        run: docker/test-wheel.sh ${{ matrix.python }}
 
   systemcore-cross-compile:
     name: SystemCore ARM64 Cross-Compile (core + framework)
@@ -132,7 +77,7 @@ jobs:
           sudo update-alternatives --install /usr/bin/aarch64-linux-gnu-g++ aarch64-linux-gnu-g++ /usr/bin/aarch64-linux-gnu-g++-14 100
 
       - name: Fetch the aarch64 robotpy-native libraries
-        run: bash scripts/fetch_aarch64_native.sh 2027.0.0a8 "$RUNNER_TEMP/aarch64-native"
+        run: bash scripts/fetch_aarch64_native.sh 2027.1.0b1 "$RUNNER_TEMP/aarch64-native"
 
       - name: Configure CMake (systemcore-arm64)
         run: cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR="$RUNNER_TEMP/aarch64-native/native"
@@ -142,7 +87,7 @@ jobs:
 
   # UNVERIFIED: never run on a Mac yet, so it may not fail the workflow until it is green.
   macos-simulation:
-    name: Simulation Build & Test (macOS arm64, a8, unverified)
+    name: Simulation Build & Test (macOS arm64, beta, unverified)
     runs-on: macos-14
     continue-on-error: true
     steps:
@@ -156,14 +101,14 @@ jobs:
         run: |
           brew install ninja
           python -m venv .venv
-          .venv/bin/pip install --pre "wpilib==2027.0.0a8" nanobind scikit-build-core pytest pytest-cov
+          .venv/bin/pip install --pre "wpilib==2027.1.0b1" nanobind scikit-build-core pytest pytest-cov
 
       - name: Configure, build and test
         run: |
           . .venv/bin/activate
           cmake --workflow --preset macos-ci
 
-  # Native aarch64 build and test; a8 needs glibc >= 2.41, hence the Debian trixie image.
+  # Native aarch64 build and test; the beta needs glibc >= 2.41, hence the Debian trixie image.
   docker-simulation-arm64:
     name: Simulation Build & Test, Docker (aarch64, linux-ci)
     runs-on: ubuntu-24.04-arm

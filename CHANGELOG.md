@@ -1,18 +1,23 @@
 # Changelog
 
 All notable changes to this project are documented here. The version is
-`<WPILib version>.postN`: `2027.0.0a8.post1` - `2027.0.0a8.post16` is built against, and requires, `wpilib==2027.0.0a8`.
+`<robotpy version>.postN`: `2027.1.0b1.post1` is built against, and requires, `wpilib==2027.1.0b1`
+(allwpilib `v2027.1-1.0-beta`).
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2027.0.0a8.post17] - 12/8/2026
+## [2027.1.0b1.post1] - 12/21/2026
 
 ### Changed
 
-n/a
+- Moved to the WPILib 2027.1 beta (robotpy `2027.1.0b1`); the project version now tracks the robotpy version (`<robotpy version>.postN`).
+- Dropped support for robotpy / WPILib `2027.0.0a6` and `2027.0.0a8`: the beta needs the 2027.1 Systemcore image and is incompatible with alpha vendordeps. Removed the `CPY6107_WPILIB_ALPHA6` compatibility switch and the a6 CI job.
+- `scripts/check_release.py` requires exactly one `wpilib==<robotpy version>` pin in both `[project] dependencies` and `[build-system] requires`; `scripts/check_loopfunc.py` maps robotpy `2027.1.0b1` to allwpilib `v2027.1-1.0-beta`.
+
+## [2027.0.0a8.post17] - 12/8/2026
 
 ### Added
 
-Added precompiled windows-x64, linux-x86_64, and linux-arm64 wheels.
+- Precompiled windows-x64, linux-x86_64, and linux-arm64 wheels.
 
 ## [2027.0.0a8.post16] - 12/7/2026
 

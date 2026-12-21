@@ -1,7 +1,7 @@
 # TimedCommandRobot — User Guide
 
 `cpy6107.TimedCommandRobot` is a C++ robot base class, exposed to Python with nanobind, for
-robotpy teams on **FRC 2027** (robotpy `wpilib==2027.0.0a6`). It behaves like `wpilib.TimedRobot`
+robotpy teams on **FRC 2027** (robotpy `wpilib==2027.1.0b1`). It behaves like `wpilib.TimedRobot`
 but with two additions:
 
 * **A settable watchdog timeout.** `TimedRobot`'s watchdog is private, so a subclass (for example
@@ -18,7 +18,7 @@ and `commands2`.
 
 ```bash
 python3.14 -m venv .venv && . .venv/bin/activate
-pip install --pre "wpilib==2027.0.0a8" nanobind scikit-build-core
+pip install --pre "wpilib==2027.1.0b1" nanobind scikit-build-core
 CXX=g++-14 pip install --no-build-isolation --no-deps -e .   # from the repository root
 ```
 
@@ -265,7 +265,7 @@ replacement `LoggedRobot`, is in `docs/LIB_6107_INTEGRATION.md`.
 
 ## 8. Limitations
 
-* Supports robotpy **2027.0.0a8** and **a6** (a7 is untested). a8 needs glibc >= 2.41 at runtime (Debian 13, Ubuntu 25.04+), which Ubuntu 24.04 does not provide; see `docs/INSTALL.md` for the Docker image.
+* Supports robotpy **2027.1.0b1** only (alpha-6 and alpha-8 are no longer supported). It needs glibc >= 2.41 at runtime (Debian 13, Ubuntu 25.04+), which Ubuntu 24.04 does not provide; see `docs/INSTALL.md` for the Docker image.
 * Linux only for now; the SystemCore ARM64 preset builds the C++ core, not yet the framework.
 * A `TimedCommandRobot` is not a `wpilib.TimedRobot`; code that checks for that type must be
   adjusted.

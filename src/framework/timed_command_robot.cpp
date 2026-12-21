@@ -21,13 +21,8 @@
 #include <wpi/driverstation/internal/DriverStationBackend.hpp>
 #include <wpi/hal/DriverStation.h>
 #include <wpi/hal/DriverStation.hpp>
-#if CPY6107_WPILIB_ALPHA6
-#include <wpi/hal/DriverStationTypes.h>
-#include <wpi/smartdashboard/SmartDashboard.hpp>
-#else
 #include <wpi/hal/DriverStationTypes.hpp>
 #include <wpi/tunables/TunableRegistry.hpp>
-#endif
 #include <wpi/hal/Notifier.hpp>
 #include <wpi/hal/UsageReporting.hpp>
 #include <wpi/nt/NetworkTableInstance.hpp>
@@ -53,19 +48,14 @@ namespace {
 
 /// @brief Pushes dashboard/tunable values to NetworkTables and records a watchdog epoch.
 ///
-/// Mirrors the telemetry call made by the matching upstream `IterativeRobotBase::LoopFunc()`:
-/// `SmartDashboard::UpdateValues()` on alpha-6, `TunableRegistry::Update()` on alpha-8.
+/// Mirrors the telemetry call made by the matching upstream `IterativeRobotBase::LoopFunc()`
+/// (`TunableRegistry::Update()`).
 ///
 /// @param watchdog Loop watchdog that receives the epoch.
 /// @pre Called from the robot thread while @p watchdog is active.
 void UpdateTelemetry(wpi::Watchdog& watchdog) {
-#if CPY6107_WPILIB_ALPHA6
-    wpi::SmartDashboard::UpdateValues();
-    watchdog.AddEpoch("SmartDashboard::UpdateValues()");
-#else
     wpi::tunables::TunableRegistry::Update();
     watchdog.AddEpoch("TunableRegistry::Update()");
-#endif
 }
 
 // -----------------------------------------------------------------------------------------------
@@ -252,7 +242,7 @@ void TimedCommandRobot::ExecuteLoopCycle() {
     RunHook("after_user_loop", [this, &timing] { AfterUserLoop(timing); });
 }
 
-// Mirrors wpi::IterativeRobotBase::LoopFunc() (alpha-6 / alpha-8) with watchdog_ in place of the
+// Mirrors wpi::IterativeRobotBase::LoopFunc() (2027.1 beta) with watchdog_ in place of the
 // private base watchdog. scripts/check_loopfunc.py diffs it against upstream.
 void TimedCommandRobot::LoopBody() {
     wpi::internal::DriverStationBackend::RefreshData();

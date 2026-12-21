@@ -3,7 +3,7 @@ requires = [
     "scikit-build-core>=0.10.0",
     "nanobind>=2.4.0",
     # Headers/libraries come from the robotpy-native wheels; keep identical to [project] below.
-    "wpilib==2027.0.0a8",
+    "wpilib==2027.1.0b1",
 ]
 build-backend = "scikit_build_core.build"
 
@@ -14,7 +14,7 @@ name = "cpy6107"
 #            - CHANGELOG.md
 #            - include/cpy6107/core/version.hpp
 #
-version = "2027.0.0a8.post17" # <WPILib version>.postN; see docs/RELEASING.md
+version = "2027.1.0b1.post1" # <robotpy version>.postN; see docs/RELEASING.md
 description = "C++23 TimedCommandRobot with a settable loop watchdog for FRC 2027 (robotpy), via nanobind"
 readme = "README.md"
 license = "BSD-3-Clause"
@@ -23,7 +23,7 @@ requires-python = ">=3.14"
 authors = [{ name = "Jemison CyberJagzz (FRC Team 6107)" }]
 keywords = ["frc", "robotpy", "wpilib", "robotics", "watchdog", "nanobind"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: C++",
@@ -33,7 +33,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "wpilib==2027.0.0a8",
+    "wpilib==2027.1.0b1",
 ]
 
 [project.urls]
@@ -53,7 +53,7 @@ dev = [
 ]
 
 [tool.uv]
-# robotpy/WPILib 2027 releases are alphas; let uv resolve them (pip needs --pre).
+# robotpy/WPILib 2027 releases are pre-releases (betas); let uv resolve them (pip needs --pre).
 prerelease = "allow"
 
 [tool.scikit-build]

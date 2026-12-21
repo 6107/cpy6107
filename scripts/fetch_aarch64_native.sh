@@ -5,10 +5,10 @@
 #   scripts/fetch_aarch64_native.sh [wpilib version] [output dir]
 #   cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=<output dir>/native
 #
-# Needs a Python with pip. Defaults: 2027.0.0a8, build/aarch64-native.
+# Needs a Python with pip. Defaults: 2027.1.0b1, build/aarch64-native.
 set -euo pipefail
 
-version="${1:-2027.0.0a8}"
+version="${1:-2027.1.0b1}"
 out="${2:-build/aarch64-native}"
 python="${CPY6107_PYTHON:-python3}"
 

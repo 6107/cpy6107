@@ -21,7 +21,7 @@
 
 namespace cpy6107::core {
 
-constexpr std::string_view kVersion = "2027.0.0a8.post17";
+constexpr std::string_view kVersion = "2027.1.0b1.post1";
 
 [[nodiscard]] constexpr bool IsSimulationBuild() noexcept {
 #ifdef CPY6107_SIMULATION

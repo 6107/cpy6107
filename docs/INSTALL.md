@@ -18,20 +18,20 @@ Only **Ubuntu 24.04** is built and tested today; Windows 11 and macOS are planne
 
 ### Python and WPILib (robotpy-native)
 The C++ framework and the Python extension build against the WPILib 2027 headers and libraries
-shipped in the robotpy wheels (no WPILib download in CMake). Supported: robotpy **2027.0.0a8**
-(primary) and **a6**. `robotpy-native-wpihal` a8 is tagged `manylinux_2_41` (its `libMrcLib.so`
-imports `sched_setattr@GLIBC_2.41`), so a8 cannot be installed on Ubuntu 24.04 (glibc 2.39); use the
-Docker image below or a host with glibc >= 2.41. On Ubuntu 24.04 natively only a6 works.
+shipped in the robotpy wheels (no WPILib download in CMake). Supported: robotpy **2027.1.0b1**
+only (alpha-6 and alpha-8 are no longer supported). `robotpy-native-wpihal` is tagged
+`manylinux_2_41` (its `libMrcLib.so` imports `sched_setattr@GLIBC_2.41`), so it cannot be installed
+on Ubuntu 24.04 (glibc 2.39); use the Docker image below or a host with glibc >= 2.41.
 
-### Docker (glibc 2.41, Debian trixie): the way to build and test against a8
+### Docker (glibc 2.41, Debian trixie): the way to build and test on Ubuntu 24.04
 Needs only Docker. `docker/run.sh` builds the image on first use (Python 3.14, g++-14, clang-19,
 CMake, Ninja, the robotpy wheels, ruff, mypy, clang-format/tidy, gcovr), mounts the repository at
 `/work` and keeps build output in `build-docker/<wpilib version>/` (separate from the host `build/`).
 ```bash
-docker/run.sh                                           # cmake --workflow --preset linux-ci on a8
+docker/run.sh                                           # cmake --workflow --preset linux-ci
 docker/run.sh cmake --workflow --preset linux-clang-ci  # any command works
 docker/run.sh cmake --workflow --preset linux-coverage-ci
-docker/run.sh --wpilib 2027.0.0a6 cmake --workflow --preset linux-ci   # another WPILib release
+docker/run.sh --wpilib 2027.1.0b1 cmake --workflow --preset linux-ci   # another WPILib release
 docker/run.sh --python 3.15 cmake --workflow --preset linux-ci        # another Python (3.14 default)
 docker/run.sh bash                                      # interactive shell
 docker/run.sh --rebuild bash                            # rebuild the image first
@@ -41,7 +41,7 @@ the script has not been tried there.
 
 ```bash
 ~/.pyenv/versions/3.14.6/bin/python -m venv .venv      # or: uv venv --python 3.14 .venv
-.venv/bin/pip install --pre "wpilib==2027.0.0a6" nanobind scikit-build-core pytest pytest-cov   # a6 on Ubuntu 24.04; a8: use Docker
+.venv/bin/pip install --pre "wpilib==2027.1.0b1" nanobind scikit-build-core pytest pytest-cov   # needs glibc >= 2.41; otherwise use Docker
 export PATH=$PWD/.venv/bin:$PATH                          # puts ninja and the venv python first
 ```
 
@@ -52,7 +52,7 @@ by `-DPython_EXECUTABLE=...`; override with `-DROBOTPY_NATIVE_DIR=...`).
 ```bash
 cmake --preset linux-debug && cmake --build --preset linux-debug && ctest --preset linux-debug
 cmake --preset linux-clang-debug && cmake --build --preset linux-clang-debug   # Clang 19
-pip install --no-build-isolation --no-deps -ve .   # editable; --no-deps because the wheel pins wpilib==a8 (needs glibc >= 2.41)
+pip install --no-build-isolation --no-deps -ve .   # editable; --no-deps because the wheel pins wpilib==2027.1.0b1 (needs glibc >= 2.41)
 uv build --wheel --no-build-isolation .       # or: python -m build --wheel --no-isolation
 ```
 The build treats warnings as errors (`CPY6107_WARNINGS_AS_ERRORS=ON` in the presets) and generates
@@ -61,11 +61,11 @@ The build treats warnings as errors (`CPY6107_WARNINGS_AS_ERRORS=ON` in the pres
 ### SystemCore (aarch64) and macOS
 * **Native aarch64 (Raspberry Pi CM5 / SystemCore), verified:** Debian 13 (glibc 2.41), GCC 14,
   CMake, Ninja and a Python 3.14 venv (`uv venv --python 3.14`) with
-  `uv pip install --prerelease=allow wpilib==2027.0.0a8 ...` (the aarch64 wheels exist). Then
+  `uv pip install --prerelease=allow wpilib==2027.1.0b1 ...` (the aarch64 wheels exist). Then
   `cmake --workflow --preset linux-ci` builds, lints and tests everything, including Python.
 * **Cross-compile from x86 Linux (core + framework only):**
   ```bash
-  bash scripts/fetch_aarch64_native.sh 2027.0.0a8 build/aarch64-native
+  bash scripts/fetch_aarch64_native.sh 2027.1.0b1 build/aarch64-native
   cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=$PWD/build/aarch64-native/native
   cmake --build --preset systemcore-arm64
   ```

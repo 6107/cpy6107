@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Fail unless the git tag, the project version and the WPILib pin agree.
 
-The version scheme is ``<WPILib version>.postN`` (for example ``2027.0.0a8.post1`` is built
-against ``wpilib==2027.0.0a8``), and the tag is ``v<version>``.
+The version scheme is ``<robotpy version>.postN`` (for example ``2027.1.0b1.post1`` is built
+against ``wpilib==2027.1.0b1``), and the tag is ``v<version>``. The pin is derived from the version
+and must appear identically in ``[project] dependencies`` and ``[build-system] requires``.
 
-    python scripts/check_release.py v2027.0.0a8.post1
+    python scripts/check_release.py v2027.1.0b1.post1
 """
 
 from __future__ import annotations
@@ -25,13 +26,16 @@ def main() -> int:
 
     match = re.fullmatch(r"(?P<wpilib>\d+\.\d+\.\d+(?:a|b|rc)?\d*)\.post\d+", version)
     if not match:
-        errors.append(f"version {version!r} is not '<WPILib version>.postN'")
+        errors.append(f"version {version!r} is not '<robotpy version>.postN'")
     else:
         pin = f"wpilib=={match['wpilib']}"
-        if pin not in data["project"]["dependencies"]:
-            errors.append(f"[project] dependencies must contain {pin!r}")
-        if pin not in data["build-system"]["requires"]:
-            errors.append(f"[build-system] requires must contain {pin!r}")
+        for section, entries in (
+            ("[project] dependencies", data["project"]["dependencies"]),
+            ("[build-system] requires", data["build-system"]["requires"]),
+        ):
+            pins = [e for e in entries if e.startswith("wpilib")]
+            if pins != [pin]:
+                errors.append(f"{section} must contain exactly {pin!r}, found {pins!r}")
     if tag is not None and tag != f"v{version}":
         errors.append(f"tag {tag!r} does not match version {version!r} (expected v{version})")
     if f"## [{version}]" not in (ROOT / "CHANGELOG.md").read_text():

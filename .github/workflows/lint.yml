@@ -33,20 +33,18 @@ jobs:
       - name: Run Mypy strict type checks
         run: mypy --ignore-missing-imports python/cpy6107 tests/python
 
+  # The beta needs glibc >= 2.41, so this job runs in Debian trixie (same base as docker/Dockerfile).
   cpp-lint:
     name: C++23 Format & Clang-Tidy
     runs-on: ubuntu-24.04
+    container: python:3.14-trixie
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-
       - name: Install LLVM 19 (clang-format & clang-tidy) and Ninja
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang-format-19 clang-tidy-19 g++-14 ninja-build cmake
+          apt-get update
+          apt-get install -y clang-format-19 clang-tidy-19 g++-14 ninja-build cmake
 
       - name: Check C++ formatting (clang-format)
         run: |
@@ -55,7 +53,7 @@ jobs:
       - name: Configure CMake for compile_commands.json
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install --pre "wpilib==2027.0.0a6"
+          .venv/bin/pip install --pre "wpilib==2027.1.0b1"
           cmake --preset linux-debug -DCPY6107_BUILD_PYTHON=OFF
 
       - name: Run clang-tidy

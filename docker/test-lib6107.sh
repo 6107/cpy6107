@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run lib_6107's test suite against the cpy6107 wheel in dist/, on WPILib a8 (glibc 2.41 image).
+# Run lib_6107's test suite against the cpy6107 wheel in dist/, on WPILib 2027.1.0b1 (glibc 2.41 image).
 #
 #   docker/test-lib6107.sh [--lib ../lib_6107] [--overlay FILE=DEST] [-- pytest args]
 #
@@ -32,7 +32,7 @@ for o in "${overlays[@]}"; do
     cp "${o%%=*}" "$scratch/${o#*=}"
 done
 
-tag="cpy6107-dev:2027.0.0a8"
+tag="cpy6107-dev:2027.1.0b1"
 docker image inspect "$tag" >/dev/null 2>&1 || "$root/docker/run.sh" true
 docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 -v "$scratch:/lib_6107" -v "$root/dist:/dist:ro" -w /tmp "$tag" bash -c '
 set -e

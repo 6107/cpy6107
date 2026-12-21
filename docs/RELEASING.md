@@ -6,14 +6,14 @@
 |---|---|
 | Where | PyPI project `cpy6107` (name unclaimed as of 2026-11; it is only reserved by the first upload), with TestPyPI as the rehearsal. |
 | What | One **sdist** and one **Linux x86_64 wheel** per WPILib release. Other platforms follow `docs/PLAN-2.md` steps 7 and 8f. |
-| Version | `<WPILib version>.postN`, e.g. `2027.0.0a8.post1` for `wpilib==2027.0.0a8`. Same idea as robotpy's own `2027.0.0a6.post4`. `N` counts our releases for that WPILib build. |
-| WPILib pin | Exact: `wpilib==2027.0.0a8` in `[project] dependencies` **and** in `[build-system] requires`. The extension is compiled against that release's C++ headers and links its native libraries, so any other release is an ABI mismatch. |
-| Platform tag | `manylinux_2_39_x86_64` + `manylinux_2_41_x86_64`. The extension itself only needs glibc 2.39, but `robotpy-native-wpihal` a8 requires 2.41, so the wheel is only installable where a8 is. |
+| Version | `<robotpy version>.postN`, e.g. `2027.1.0b1.post1` for `wpilib==2027.1.0b1`. Same idea as robotpy's own `2027.0.0a6.post4`. `N` counts our releases for that robotpy build; we need not release for every robotpy beta or minor version. |
+| WPILib pin | Exact: `wpilib==2027.1.0b1` in `[project] dependencies` **and** in `[build-system] requires` (`scripts/check_release.py` enforces both). The extension is compiled against that release's C++ headers and links its native libraries, so any other release is an ABI mismatch. |
+| Platform tag | `manylinux_2_39_x86_64` + `manylinux_2_41_x86_64`. The extension itself only needs glibc 2.39, but `robotpy-native-wpihal` requires 2.41, so the wheel is only installable where that is. |
 | Tooling | **Not cibuildwheel.** There is no `manylinux_2_41` build image yet; we build in the repository's own Debian trixie image (`docker/Dockerfile`, glibc 2.41), then `auditwheel repair --exclude <robotpy libs>`. |
 | Bundling | The robotpy libraries are **excluded** from the wheel. They must be the very copies robotpy loads, so that the HAL and NetworkTables are shared; the wheel finds them through `$ORIGIN/../native/<pkg>/lib` RPATH entries. |
 | Publishing | Tag `vX` → `.github/workflows/release.yml` → TestPyPI → PyPI with trusted publishing (OIDC). No tokens in the repository. A human pushes the tag. |
 
-Consequences: a team on Ubuntu 24.04 (glibc 2.39) cannot use a8 at all, wheel or not. They need
+Consequences: a team on Ubuntu 24.04 (glibc 2.39) cannot use WPILib 2027 natively, wheel or not. They need
 glibc >= 2.41 (Debian 13, Ubuntu 25.04+) or a container; see `docs/INSTALL.md`.
 
 An sdist install (`pip install cpy6107` where no wheel matches) builds from source and needs g++ 14+,

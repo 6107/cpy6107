@@ -4,7 +4,7 @@
 You are assisting with `cpy6107`, a C++23 robotics library for **FRC 2027**.
 - **Robot Runtime Client:** **SystemCore** controller (Raspberry Pi Compute Module 5, 64-bit ARM Cortex-A76, Linux ARM64).
 - **Simulation Hosts:** **Ubuntu 24.04** (x64) and native **aarch64 Debian 13** (CM5) are built and tested. Windows 11 and macOS presets exist but are unverified (`docs/PLAN-2.md`).
-- **Python:** 3.14 (GIL enabled), exposed through nanobind. WPILib 2027 libraries come from the `robotpy-native` wheels (`wpilib==2027.0.0a6`), not from a WPILib source build.
+- **Python:** 3.14 (GIL enabled), exposed through nanobind. WPILib 2027 libraries come from the `robotpy-native` wheels (`wpilib==2027.1.0b1`), not from a WPILib source build.
 
 ## Staged Development Workflow
 1. Always consult `docs/REQUIREMENTS.md`, `docs/PLAN.md` and `docs/PLAN-2.md` before generating or modifying code.

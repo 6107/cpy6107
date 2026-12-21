@@ -6,7 +6,7 @@ function bodies (member prefixes, `watchdog_` vs `m_watchdog`, comments, whitesp
 unified diff of what is left. Expected differences are listed in docs/UPSTREAM-SYNC.md.
 
     python scripts/check_loopfunc.py                 # tag derived from the installed wpilib
-    python scripts/check_loopfunc.py v2027.0.0-alpha-8
+    python scripts/check_loopfunc.py v2027.1-1.0-beta
 """
 
 from __future__ import annotations
@@ -26,11 +26,21 @@ OURS = Path(__file__).resolve().parents[1] / "src/framework/timed_command_robot.
 
 
 def default_tag() -> str:
-    version = metadata.version("wpilib")  # e.g. 2027.0.0a8
-    match = re.fullmatch(r"(\d+\.\d+\.\d+)a(\d+)(?:\.post\d+)?", version)
+    """Map robotpy ``2027.1.0b1`` to allwpilib ``v2027.1-1.0-beta``.
+
+    robotpy ``YEAR.MAJOR.MINOR`` is WPILib ``YEAR.IMAGE-MAJOR.MINOR``. The image number is not
+    part of the robotpy version, so it is assumed to be 1 (the 2027.1 image); pass a tag
+    explicitly for anything else.
+    """
+    version = metadata.version("wpilib")
+    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:b(\d+))?(?:\.post\d+)?", version)
     if not match:
         raise SystemExit(f"cannot map wpilib {version} to an allwpilib tag; pass one explicitly")
-    return f"v{match.group(1)}-alpha-{match.group(2)}"
+    year, major, minor, beta = match.groups()
+    tag = f"v{year}.1-{major}.{minor}"
+    if beta:
+        tag += "-beta" if beta == "1" else f"-beta-{beta}"
+    return tag
 
 
 def body(source: str, signature: str) -> str:

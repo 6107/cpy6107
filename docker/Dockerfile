@@ -14,15 +14,15 @@
 #                                                                          #
 #    Jemison High School - Huntsville Alabama                              #
 # ------------------------------------------------------------------------ #
-# Build/lint/test environment with glibc >= 2.41, which WPILib 2027 alpha-7+ needs
+# Build/lint/test environment with glibc >= 2.41, which WPILib 2027 needs
 # (robotpy-native-wpihal is tagged manylinux_2_41; Ubuntu 24.04 has glibc 2.39).
 #
-#   docker build -f docker/Dockerfile --build-arg WPILIB_VERSION=2027.0.0a8 -t cpy6107-dev:a8 .
+#   docker build -f docker/Dockerfile --build-arg WPILIB_VERSION=2027.1.0b1 -t cpy6107-dev:2027.1.0b1 .
 # Normally used through docker/run.sh.
 ARG PYTHON_IMAGE=python:3.14-trixie
 FROM ${PYTHON_IMAGE}
 
-ARG WPILIB_VERSION=2027.0.0a8
+ARG WPILIB_VERSION=2027.1.0b1
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
