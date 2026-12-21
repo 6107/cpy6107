@@ -25,6 +25,7 @@
 #include <wpi/system/Watchdog.hpp>
 #include <wpi/units/frequency.hpp>
 #include <wpi/units/time.hpp>
+#include <wpi/util/Alert.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -109,8 +110,9 @@ class SchedulerHook {
 /// cannot be used as a base: it registers `IterativeRobotBase::LoopFunc()` (non-virtual, using
 /// the base's private watchdog) in its own private callback queue.
 ///
-/// Each period one slot runs the robot loop (BeforeUserLoop() -> mode/robot periodic ->
-/// AfterUserLoop()); a second slot, offset by the scheduler offset, runs the command scheduler.
+/// Each period one slot runs the robot loop (BeforeUserLoop() -> `EnabledPeriodic()` while enabled
+/// -> mode/robot periodic -> AfterUserLoop()); a second slot, offset by the scheduler offset, runs
+/// the command scheduler. Mode hooks are the 2027.1 `*Start()` / `*End()` names.
 ///
 /// @par Threading
 /// All callbacks, hooks and the scheduler run on the single thread that called
@@ -279,11 +281,13 @@ class TimedCommandRobot : public wpi::IterativeRobotBase {
     /// Runs one robot-loop slot: BeforeUserLoop(), LoopBody(), overrun check, AfterUserLoop().
     void ExecuteLoopCycle();
     /// Port of `IterativeRobotBase::LoopFunc()` using the private watchdog: mode transitions,
-    /// init/periodic dispatch, telemetry update and watchdog bookkeeping.
+    /// start/end and periodic dispatch (`EnabledPeriodic()` first while enabled), tunables update,
+    /// watchdog bookkeeping and the loop-overrun alert.
     void LoopBody();
-    /// Watchdog expiry callback; reports the overrun. Runs on the watchdog thread, so it must
-    /// not touch non-atomic robot state.
-    void ReportLoopOverrun() const;
+    /// Watchdog expiry callback; raises the overrun alert and reports the overrun. Runs on the
+    /// watchdog thread, so it must not touch non-atomic robot state (`wpi::util::Alert::Set()` is
+    /// thread-safe).
+    void ReportLoopOverrun();
     /// Invokes @p hook, applying hook_error_policy_ to `std::exception`s.
     /// @param name Label used in the error report.
     /// @param hook Callable taking no arguments.
@@ -294,6 +298,7 @@ class TimedCommandRobot : public wpi::IterativeRobotBase {
     /// Atomic so EndCompetition() is thread-safe.
     std::atomic<HAL_NotifierHandle> notifier_{HAL_INVALID_HANDLE};
     compat::MonotonicDuration start_time_{};                   ///< Common start time of all slots.
+    wpi::util::Alert loop_overrun_alert_;                      ///< Active while a loop overruns.
     wpi::Watchdog watchdog_;                                   ///< Loop overrun watchdog.
     std::function<void()> scheduler_;                          ///< Optional command scheduler.
     std::function<void(const OverrunInfo&)> overrun_callback_; ///< Optional overrun callback.

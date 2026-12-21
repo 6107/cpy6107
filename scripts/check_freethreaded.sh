@@ -8,7 +8,7 @@
 # the cpy6107 package (whose __init__ imports wpilib). Needs uv (installed on demand) and network.
 set -euo pipefail
 
-wpilib="${CPY6107_WPILIB_VERSION:-2027.0.0a8}"
+wpilib="${CPY6107_WPILIB_VERSION:-2027.1.0b1}"
 venv="${CPY6107_FT_VENV:-/tmp/cpy6107-ft}"
 build="${CPY6107_FT_BUILD:-build/freethreaded}"
 

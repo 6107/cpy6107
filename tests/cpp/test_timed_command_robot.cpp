@@ -97,21 +97,27 @@ class ProbeRobot : public TimedCommandRobot {
     std::atomic<int> before{0};
     std::atomic<int> after{0};
     std::atomic<int> robot_periodic{0};
-    std::atomic<int> simulation_init{0};
+    std::atomic<int> simulation_start{0};
     std::atomic<int> simulation_periodic{0};
     std::atomic<int> ds_connected{0};
-    std::atomic<int> disabled_init{0};
-    std::atomic<int> disabled_exit{0};
+    std::atomic<int> disabled_start{0};
+    std::atomic<int> disabled_end{0};
     std::atomic<int> disabled_periodic{0};
-    std::atomic<int> auto_init{0};
-    std::atomic<int> auto_exit{0};
+    std::atomic<int> enabled_periodic{0};
+    std::atomic<int> auto_start{0};
+    std::atomic<int> auto_end{0};
     std::atomic<int> auto_periodic{0};
-    std::atomic<int> teleop_init{0};
-    std::atomic<int> teleop_exit{0};
+    std::atomic<int> teleop_start{0};
+    std::atomic<int> teleop_end{0};
     std::atomic<int> teleop_periodic{0};
-    std::atomic<int> utility_init{0};
-    std::atomic<int> utility_exit{0};
+    std::atomic<int> utility_start{0};
+    std::atomic<int> utility_end{0};
     std::atomic<int> utility_periodic{0};
+    // Sequence numbers (shared counter) of the latest EnabledPeriodic/TeleopPeriodic/RobotPeriodic
+    std::atomic<int> seq{0};
+    std::atomic<int> enabled_seq{0};
+    std::atomic<int> teleop_seq{0};
+    std::atomic<int> robot_seq{0};
 
     std::atomic<std::int64_t> last_pre_ns{-1};
     std::atomic<std::int64_t> last_user_ns{-1};
@@ -161,23 +167,31 @@ class ProbeRobot : public TimedCommandRobot {
     }
 
   public:
-    void SimulationInit() override { ++simulation_init; }
+    void SimulationStart() override { ++simulation_start; }
     void SimulationPeriodic() override { ++simulation_periodic; }
     void DriverStationConnected() override { ++ds_connected; }
-    void DisabledInit() override { ++disabled_init; }
-    void DisabledExit() override { ++disabled_exit; }
+    void DisabledStart() override { ++disabled_start; }
+    void DisabledEnd() override { ++disabled_end; }
     void DisabledPeriodic() override { ++disabled_periodic; }
-    void AutonomousInit() override { ++auto_init; }
-    void AutonomousExit() override { ++auto_exit; }
+    void EnabledPeriodic() override {
+        ++enabled_periodic;
+        enabled_seq = ++seq;
+    }
+    void AutonomousStart() override { ++auto_start; }
+    void AutonomousEnd() override { ++auto_end; }
     void AutonomousPeriodic() override { ++auto_periodic; }
-    void TeleopInit() override { ++teleop_init; }
-    void TeleopExit() override { ++teleop_exit; }
-    void TeleopPeriodic() override { ++teleop_periodic; }
-    void UtilityInit() override { ++utility_init; }
-    void UtilityExit() override { ++utility_exit; }
+    void TeleopStart() override { ++teleop_start; }
+    void TeleopEnd() override { ++teleop_end; }
+    void TeleopPeriodic() override {
+        ++teleop_periodic;
+        teleop_seq = ++seq;
+    }
+    void UtilityStart() override { ++utility_start; }
+    void UtilityEnd() override { ++utility_end; }
     void UtilityPeriodic() override { ++utility_periodic; }
     void RobotPeriodic() override {
         ++robot_periodic;
+        robot_seq = ++seq;
         Log('R');
         loop_start_ns = GetLoopStartTime().count();
         if (use_epochs.load()) {
@@ -284,9 +298,10 @@ TEST(LoopRunsHooksAroundRobotPeriodic) {
         const RobotRunner runner{robot};
         CHECK(WaitUntil([&] { return robot.after.load() >= 5; }));
     }
-    CHECK(robot.simulation_init == 1);
+    CHECK(robot.simulation_start == 1);
     CHECK(robot.simulation_periodic.load() >= 5);
     CHECK(robot.disabled_periodic.load() >= 5);
+    CHECK(robot.enabled_periodic == 0); // never while disabled
     CHECK(robot.last_pre_ns.load() >= 0);
     CHECK(robot.last_user_ns.load() > 0);
     CHECK(robot.loop_start_ns.load() > 0);
@@ -370,37 +385,56 @@ TEST(AddPeriodicRunsAtItsOwnRate) {
 // ---- driver station modes
 // ------------------------------------------------------------------------
 
-TEST(ModeTransitionsCallInitAndExit) {
+TEST(ModeTransitionsCallStartAndEnd) {
     ResetDriverStation();
     ProbeRobot robot;
     {
         const RobotRunner runner{robot};
-        CHECK(WaitUntil([&] { return robot.disabled_init.load() == 1; }));
+        CHECK(WaitUntil([&] { return robot.disabled_start.load() == 1; }));
 
         SetDriverStation(false, HAL_ROBOT_MODE_UNKNOWN, true);
         CHECK(WaitUntil([&] { return robot.ds_connected.load() == 1; }));
 
         SetDriverStation(true, HAL_ROBOT_MODE_TELEOPERATED, true);
         CHECK(WaitUntil([&] { return robot.teleop_periodic.load() >= 2; }));
-        CHECK(robot.teleop_init == 1);
-        CHECK(robot.disabled_exit == 1);
+        CHECK(robot.teleop_start == 1);
+        CHECK(robot.disabled_end == 1);
 
         SetDriverStation(true, HAL_ROBOT_MODE_AUTONOMOUS, true);
         CHECK(WaitUntil([&] { return robot.auto_periodic.load() >= 2; }));
-        CHECK(robot.teleop_exit == 1);
-        CHECK(robot.auto_init == 1);
+        CHECK(robot.teleop_end == 1);
+        CHECK(robot.auto_start == 1);
 
         SetDriverStation(true, HAL_ROBOT_MODE_UTILITY, true);
         CHECK(WaitUntil([&] { return robot.utility_periodic.load() >= 2; }));
-        CHECK(robot.auto_exit == 1);
-        CHECK(robot.utility_init == 1);
+        CHECK(robot.auto_end == 1);
+        CHECK(robot.utility_start == 1);
 
         SetDriverStation(false, HAL_ROBOT_MODE_UNKNOWN, true);
-        CHECK(WaitUntil([&] { return robot.disabled_init.load() == 2; }));
-        CHECK(robot.utility_exit == 1);
+        CHECK(WaitUntil([&] { return robot.disabled_start.load() == 2; }));
+        CHECK(robot.utility_end == 1);
     }
     CHECK(robot.ds_connected == 1);
     CHECK(robot.robot_periodic.load() >= 8);
+    // EnabledPeriodic ran in each enabled cycle (teleop, autonomous and utility), not while
+    // disabled.
+    CHECK(robot.enabled_periodic.load() >= robot.teleop_periodic.load() +
+                                               robot.auto_periodic.load() +
+                                               robot.utility_periodic.load());
+    ResetDriverStation();
+}
+
+TEST(EnabledPeriodicRunsBeforeModePeriodicAndRobotPeriodic) {
+    ResetDriverStation();
+    ProbeRobot robot;
+    {
+        const RobotRunner runner{robot};
+        SetDriverStation(true, HAL_ROBOT_MODE_TELEOPERATED, true);
+        CHECK(WaitUntil([&] { return robot.teleop_periodic.load() >= 3; }));
+    }
+    // Last enabled cycle: EnabledPeriodic, TeleopPeriodic, RobotPeriodic, consecutively.
+    CHECK(robot.teleop_seq == robot.enabled_seq + 1);
+    CHECK(robot.robot_seq == robot.teleop_seq + 1);
     ResetDriverStation();
 }
 

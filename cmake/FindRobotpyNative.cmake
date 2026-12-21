@@ -62,7 +62,7 @@ _robotpy_native_is_valid("${ROBOTPY_NATIVE_DIR}" _native_ok)
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(RobotpyNative
     REQUIRED_VARS ROBOTPY_NATIVE_DIR _native_ok
-    FAIL_MESSAGE "robotpy-native WPILib not found. Install the robotpy wheels into a venv (uv pip install --prerelease=allow wpilib==2027.0.0a8) or set ROBOTPY_NATIVE_DIR."
+    FAIL_MESSAGE "robotpy-native WPILib not found. Install the robotpy wheels into a venv (uv pip install --prerelease=allow wpilib==2027.1.0b1) or set ROBOTPY_NATIVE_DIR."
 )
 
 if(NOT RobotpyNative_FOUND)

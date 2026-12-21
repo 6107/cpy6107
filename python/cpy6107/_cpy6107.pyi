@@ -194,19 +194,19 @@ class TimedCommandRobot:
     def driver_station_connected(self) -> None:
         """Override: called once when the driver station first connects."""
 
-    def simulation_init(self) -> None:
-        """Override: simulation initialization."""
+    def simulation_start(self) -> None:
+        """Override: simulation start."""
 
-    def disabled_init(self) -> None:
+    def disabled_start(self) -> None:
         """Override: entering disabled."""
 
-    def autonomous_init(self) -> None:
+    def autonomous_start(self) -> None:
         """Override: entering autonomous."""
 
-    def teleop_init(self) -> None:
+    def teleop_start(self) -> None:
         """Override: entering teleoperated."""
 
-    def utility_init(self) -> None:
+    def utility_start(self) -> None:
         """Override: entering utility mode."""
 
     def robot_periodic(self) -> None:
@@ -218,6 +218,9 @@ class TimedCommandRobot:
     def disabled_periodic(self) -> None:
         """Override: periodic while disabled."""
 
+    def enabled_periodic(self) -> None:
+        """Override: runs every cycle while enabled in any mode, before the mode periodic."""
+
     def autonomous_periodic(self) -> None:
         """Override: periodic during autonomous."""
 
@@ -227,14 +230,14 @@ class TimedCommandRobot:
     def utility_periodic(self) -> None:
         """Override: periodic during utility mode."""
 
-    def disabled_exit(self) -> None:
+    def disabled_end(self) -> None:
         """Override: leaving disabled."""
 
-    def autonomous_exit(self) -> None:
+    def autonomous_end(self) -> None:
         """Override: leaving autonomous."""
 
-    def teleop_exit(self) -> None:
+    def teleop_end(self) -> None:
         """Override: leaving teleoperated."""
 
-    def utility_exit(self) -> None:
+    def utility_end(self) -> None:
         """Override: leaving utility mode."""

@@ -4,15 +4,15 @@ cpy6107 gives robotpy robots a C++ `TimedCommandRobot` whose loop watchdog timeo
 hooks that run around every loop cycle (for logging) and a separate slot for the command scheduler.
 Use it only if you need that; otherwise `commands2.TimedCommandRobot` is fine.
 
-Status: **alpha**. It tracks one WPILib alpha at a time (currently `2027.0.0a8`), runs on Linux
+Status: **beta**. It tracks one robotpy / WPILib beta at a time (currently `2027.1.0b1`), runs on Linux
 x86_64, and has not yet been run on a SystemCore. Read [Limitations](#limitations) first.
 
 ## 1. Prerequisites
 
 | Need | Details |
 | --- | --- |
-| Python | 3.14 |
-| WPILib / robotpy | `wpilib==2027.0.0a8` (cpy6107 pins exactly this) |
+| Python | 3.15 (primary) or 3.14 |
+| WPILib / robotpy | `wpilib==2027.1.0b1` (cpy6107 pins exactly this) |
 | OS | Linux x86_64 with **glibc >= 2.41** (Debian 13, Ubuntu 25.04+). Ubuntu 24.04 has 2.39: use the Docker image (section 2). Windows, macOS and SystemCore wheels do not exist yet. |
 | Source builds only | g++ 14+ (or Clang 19+), CMake >= 3.28, Ninja |
 
@@ -31,7 +31,7 @@ pip install --pre dist/cpy6107-*.whl         # in your robot project's venv (nee
 
 Once it is published this becomes `pip install --pre cpy6107`. Add `cpy6107 == <version>` to your
 project's dependencies and keep it in step with your `wpilib` version: cpy6107 versions look like
-`2027.0.0a8.post1` (WPILib version, then our release number), and `pip` refuses a mismatch.
+`2027.1.0b1.post1` (robotpy version, then our release number), and `pip` refuses a mismatch.
 
 Check it:
 
@@ -72,7 +72,7 @@ hooks, the watchdog and the scheduler slot are explained in the [User Guide](USE
 
 Things that differ from `wpilib.TimedRobot`:
 
-* Method names are the 2027 snake_case names (`robot_periodic`, `teleop_init`, ...). A misspelled
+* Method names are the 2027 snake_case names (`robot_periodic`, `teleop_start`, ...). A misspelled
   override is silently never called, so double-check names against `python/cpy6107/_cpy6107.pyi`.
 * Times are in seconds.
 * It is a `wpilib.IterativeRobotBase` subclass (not `TimedRobot`); `is_enabled()`,
@@ -98,7 +98,7 @@ use cpy6107 in simulation and unit tests only.
 | --- | --- |
 | `ImportError: ... libwpilibc.so` or `libwpiHal.so` not found | `wpilib` and `cpy6107` are from different WPILib releases, or `robotpy-native-*` is missing. `pip install --pre "wpilib==<the version cpy6107 pins>"`. |
 | `GLIBC_2.41 not found` / pip cannot find `robotpy-native-wpihal` | Your glibc is older than 2.41. Use Debian 13 / Ubuntu 25.04+ or the Docker image. |
-| `ERROR: No matching distribution` for cpy6107 | No wheel for your platform/Python; use Python 3.14 on Linux x86_64. |
+| `ERROR: No matching distribution` for cpy6107 | No wheel for your platform/Python; use Python 3.14 or 3.15 on Linux x86_64/aarch64 or Windows x64. |
 | My `robot_periodic` / `teleop_periodic` never runs | Misspelled or camelCase name. Use snake_case. |
 | "Loop overrun" messages | Your code takes longer than the watchdog timeout. Raise it with `set_watchdog_timeout()` or find the slow code with `add_watchdog_epoch("name")` / `print_watchdog_epochs()`. |
 | `ValueError` from the constructor | `period <= 0` or `scheduler_offset < 0`; both are in seconds, not milliseconds. |
@@ -109,9 +109,9 @@ Still stuck? Open an issue; see [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-a
 
 ## Limitations
 
-* One WPILib alpha at a time (`2027.0.0a8`), exact pin.
+* One robotpy beta at a time (`2027.1.0b1`), exact pin; alpha releases are not supported (hook names follow the beta: `*_start`/`*_end`).
 * Linux x86_64 only; glibc >= 2.41.
 * No SystemCore / aarch64, Windows or macOS wheels yet.
-* The robotpy a8 API is itself still changing between alphas.
+* The robotpy beta API may still change.
 
 Using it from lib_6107: [LIB_6107_INTEGRATION.md](LIB_6107_INTEGRATION.md).

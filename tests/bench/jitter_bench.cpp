@@ -80,11 +80,7 @@ int Run(int argc, char** argv) {
         std::fputs("usage: cpy6107_jitter_bench [cycles>=2] [period_seconds>0]\n", stderr);
         return 2;
     }
-#if CPY6107_WPILIB_ALPHA6
-    const bool hal_ok = HAL_Initialize(500, 0) != 0;
-#else
     const bool hal_ok = HAL_Initialize() != 0;
-#endif
     if (!hal_ok) {
         std::fputs("HAL_Initialize failed\n", stderr);
         return 2;
