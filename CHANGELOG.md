@@ -6,8 +6,12 @@ All notable changes to this project are documented here. The version is
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [2027.1.0b1.post1] - 12/21/2026
-
 ### Changed
+- **Breaking:** hooks renamed to match the WPILib beta: `*Init`/`*_init` -> `*Start`/`*_start`, `*Exit`/`*_exit` -> `*End`/`*_end`, `SimulationInit` -> `SimulationStart`. No aliases for alpha names.
+- `LoopBody()` re-synced with the beta `LoopFunc()`; the loop overrun is now reported through a `wpi::util::Alert`.
+### Added
+- `EnabledPeriodic()` / `enabled_periodic()` hook, run before the mode periodic while enabled.
+### Changed (continued)
 
 - Moved to the WPILib 2027.1 beta (robotpy `2027.1.0b1`); the project version now tracks the robotpy version (`<robotpy version>.postN`).
 - Dropped support for robotpy / WPILib `2027.0.0a6` and `2027.0.0a8`: the beta needs the 2027.1 Systemcore image and is incompatible with alpha vendordeps. Removed the `CPY6107_WPILIB_ALPHA6` compatibility switch and the a6 CI job.

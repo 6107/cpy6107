@@ -51,7 +51,7 @@ Build output goes to `build-docker/<version>/`. The 2027.1.0b1 target must pass 
   ```
 
 ### Windows 11, macOS and SystemCore (aarch64)
-* `windows-*` and `macos-*` presets exist but are **unverified** (no Windows/macOS host has run them; see `docs/PLAN-2.md`, steps 2d and 7b). Treat them as drafts; do not claim they pass.
+* `windows-*` and `macos-*` presets exist but are **unverified** (no Windows/macOS host has run them; see `docs/PLAN-3.md`, steps 2d and 7b). Treat them as drafts; do not claim they pass.
 * aarch64 (Debian 13, e.g. the CM5) builds and tests natively with `cmake --workflow --preset linux-ci`. From an x86 host, `bash scripts/fetch_aarch64_native.sh` then `cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=<dir>/native` cross-compiles core + framework (see `docs/INSTALL.md`).
 
 ## Agent Verification Checklist

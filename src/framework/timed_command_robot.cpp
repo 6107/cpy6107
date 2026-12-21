@@ -22,15 +22,16 @@
 #include <wpi/hal/DriverStation.h>
 #include <wpi/hal/DriverStation.hpp>
 #include <wpi/hal/DriverStationTypes.hpp>
-#include <wpi/tunables/TunableRegistry.hpp>
 #include <wpi/hal/Notifier.hpp>
 #include <wpi/hal/UsageReporting.hpp>
 #include <wpi/nt/NetworkTableInstance.hpp>
 #include <wpi/system/Errors.hpp>
+#include <wpi/tunables/TunableRegistry.hpp>
 
 #include <cstdint>
 #include <cstdio>
 #include <exception>
+#include <format>
 #include <stdexcept>
 #include <utility>
 
@@ -84,7 +85,11 @@ void UpdateTelemetry(wpi::Watchdog& watchdog) {
 } // namespace
 
 TimedCommandRobot::TimedCommandRobot(second_t period, second_t scheduler_offset)
-    : wpi::IterativeRobotBase(period), watchdog_(period, [this] { ReportLoopOverrun(); }) {
+    : wpi::IterativeRobotBase(period),
+      loop_overrun_alert_("cpy6107-loop-overrun",
+                          std::format("Loop time of {:.6f}s overrun", period.value()),
+                          wpi::util::Alert::Level::MEDIUM),
+      watchdog_(period, [this] { ReportLoopOverrun(); }) {
     if (!(period.value() > 0.0)) {
         throw std::invalid_argument("TimedCommandRobot: period must be positive");
     }
@@ -123,11 +128,11 @@ TimedCommandRobot::~TimedCommandRobot() {
 
 void TimedCommandRobot::StartCompetition() {
     if constexpr (IsSimulation()) {
-        SimulationInit();
+        SimulationStart();
     }
 
     std::puts("\n********** Robot program startup complete **********");
-    wpi::internal::DriverStationBackend::ObserveUserProgramStarting();
+    wpi::RobotState::ObserveUserProgramStarting();
 
     while (true) {
         const HAL_NotifierHandle handle = notifier_.load();
@@ -260,32 +265,36 @@ void TimedCommandRobot::LoopBody() {
 
     if (last_mode_ != static_cast<int>(mode)) {
         if (last_mode_ == static_cast<int>(RobotMode::UNKNOWN)) {
-            DisabledExit();
+            DisabledEnd();
         } else if (last_mode_ == static_cast<int>(RobotMode::AUTONOMOUS)) {
-            AutonomousExit();
+            AutonomousEnd();
         } else if (last_mode_ == static_cast<int>(RobotMode::TELEOPERATED)) {
-            TeleopExit();
+            TeleopEnd();
         } else if (last_mode_ == static_cast<int>(RobotMode::UTILITY)) {
-            UtilityExit();
+            UtilityEnd();
         }
 
         if (mode == RobotMode::UNKNOWN) {
-            DisabledInit();
-            watchdog_.AddEpoch("DisabledInit()");
+            DisabledStart();
+            watchdog_.AddEpoch("DisabledStart()");
         } else if (mode == RobotMode::AUTONOMOUS) {
-            AutonomousInit();
-            watchdog_.AddEpoch("AutonomousInit()");
+            AutonomousStart();
+            watchdog_.AddEpoch("AutonomousStart()");
         } else if (mode == RobotMode::TELEOPERATED) {
-            TeleopInit();
-            watchdog_.AddEpoch("TeleopInit()");
+            TeleopStart();
+            watchdog_.AddEpoch("TeleopStart()");
         } else if (mode == RobotMode::UTILITY) {
-            UtilityInit();
-            watchdog_.AddEpoch("UtilityInit()");
+            UtilityStart();
+            watchdog_.AddEpoch("UtilityStart()");
         }
 
         last_mode_ = static_cast<int>(mode);
     }
     HAL_ObserveUserProgram(word.GetValue());
+    if (enabled) {
+        EnabledPeriodic();
+        watchdog_.AddEpoch("EnabledPeriodic()");
+    }
 
     if (mode == RobotMode::UNKNOWN) {
         DisabledPeriodic();
@@ -319,9 +328,11 @@ void TimedCommandRobot::LoopBody() {
     if (watchdog_.IsExpired()) {
         watchdog_.PrintEpochs();
     }
+    loop_overrun_alert_.Set(watchdog_.IsExpired());
 }
 
-void TimedCommandRobot::ReportLoopOverrun() const {
+void TimedCommandRobot::ReportLoopOverrun() {
+    loop_overrun_alert_.Set(true);
     WPILIB_ReportError(wpi::err::Error, "Loop time of {:.6f}s overrun",
                        watchdog_.GetTimeout().value());
 }

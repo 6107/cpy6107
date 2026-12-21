@@ -17,7 +17,7 @@ lib_6107's `pyproject.toml`:
 ```toml
 dependencies = [
     ...
-    "cpy6107 == 2027.0.0a8.post17",   # keep in step with the wpilib alpha
+    "cpy6107 == 2027.1.0b1.post1",   # keep in step with the robotpy beta
 ]
 ```
 
@@ -28,7 +28,7 @@ dependencies = [
   `LoggedRobot` is the base class of every robot. An extra
   (`cpy6107 = ["cpy6107==..."]`) only makes sense if you keep the old `LoggedRobot` as a
   fallback, which doubles the code paths; not recommended.
-* **Platforms.** Wheels are Linux x86_64 / glibc >= 2.41 (as is a8's `wpihal`) for now. Until
+* **Platforms.** Wheels are Linux x86_64 / glibc >= 2.41 (as is the `wpihal` wheel) for now. Until
   they are on PyPI, install the wheel from `dist/` (see `docs/RELEASING.md`).
 
 ## 2. Migrating `LoggedRobot`
@@ -44,7 +44,7 @@ Replacement: `docs/lib_6107-proposed/loggedrobot.py`. Key changes against the cu
 | Timing from `fpga_time_us()` deltas | `timing.pre_user_time`, `timing.user_time` (seconds; passed on as microseconds) |
 
 `Robot` in lib_6107 needs **no change**: it overrides `robot_init`, `simulation_init`,
-`robot_periodic`, `end_competition` and the mode hooks, all of which keep their names, and it runs
+`robot_periodic`, `end_competition` and the mode hooks. **Rename the beta hooks:** `simulation_init` -> `simulation_start`, `*_init` -> `*_start`, `*_exit` -> `*_end` (the beta renamed them and cpy6107 keeps no aliases; `robot_init` is not a hook and is unchanged). It runs
 `CommandScheduler.run()` itself in `robot_periodic`, so do **not** also call `set_scheduler()`
 (the scheduler would run twice). If you would rather move it out of `robot_periodic`, call
 `self.set_scheduler(CommandScheduler.get_instance().run)` in `Robot.__init__` and delete the
@@ -84,7 +84,7 @@ Things that differ from `IterativeRobotBase` and affect lib_6107:
 
 ## 3. Building and testing both projects together
 
-cpy6107 a8 needs glibc >= 2.41, so use the Docker image (`docs/INSTALL.md`):
+cpy6107 needs glibc >= 2.41, so use the Docker image (`docs/INSTALL.md`):
 
 ```bash
 docker/run.sh docker/build-dist.sh                   # builds dist/cpy6107-*.whl
@@ -104,6 +104,8 @@ On a glibc >= 2.41 host, in one venv: `pip install cpy6107-*.whl -e ../lib_6107`
 
 ## 4. Verification (WPILib 2027.1-1.0-beta, Docker)
 
+The table below predates the hook renames (1h/1i) and must be re-run (step 1m).
+
 | Run | Result |
 | --- | --- |
 | lib_6107 as is (current `LoggedRobot`) | 1041 passed, 5 failed, 21 skipped |
@@ -119,4 +121,4 @@ and overrun behaviour of the full robot code under load.
 ## 5. Example
 
 `examples/command_robot/robot.py` is a self-contained command-based robot on
-`TimedCommandRobot`; `tests/python/test_example_robot.py` runs it in simulation (a8 only).
+`TimedCommandRobot`; `tests/python/test_example_robot.py` runs it in simulation (needs the 2027.1 wheels).

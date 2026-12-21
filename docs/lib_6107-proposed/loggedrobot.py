@@ -42,7 +42,7 @@ class LoggedRobot(TimedCommandRobot):
     def start_competition(self) -> None:
         self.robot_init()
         if self._is_simulation:
-            self.simulation_init()
+            self.simulation_start()
 
         self.init_end = RobotController.get_monotonic_time()
         Logger.periodic_after_user(self.init_end, 0)

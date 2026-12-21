@@ -58,6 +58,7 @@ def normalise(text: str) -> list[str]:
     text = re.sub(r"//.*", "", text)
     text = text.replace("m_watchdog", "watchdog_").replace("m_lastMode", "last_mode_")
     text = text.replace("m_calledDsConnected", "called_ds_connected_")
+    text = text.replace("m_loopOverrunAlert", "loop_overrun_alert_")
     text = re.sub(r"\bwpi::internal::|\bwpi::hal::|\bwpi::nt::|\bwpi::tunables::|\bwpi::", "", text)
     text = re.sub(r"\bconst\s+", "", text)
     text = re.sub(

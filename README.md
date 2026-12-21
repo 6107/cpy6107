@@ -6,7 +6,7 @@
 [![Release](https://github.com/6107/cpy6107/actions/workflows/release.yml/badge.svg)](https://github.com/6107/cpy6107/actions/workflows/release.yml)
 [![License](https://img.shields.io/github/license/6107/cpy6107)](LICENSE)
 ![C++23](https://img.shields.io/badge/C%2B%2B-23-blue)
-![Python 3.14](https://img.shields.io/badge/python-3.14-blue)
+![Python 3.14 | 3.15](https://img.shields.io/badge/python-3.14%20%7C%203.15-blue)
 ![WPILib 2027.1.0b1](https://img.shields.io/badge/WPILib-2027.1.0b1-green)
 
 C/C++ specialized classes for the CyberJagzz 6107 FRC Robot focused on providing C/C++ where needed in our robotpy robots.

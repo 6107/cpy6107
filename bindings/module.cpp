@@ -43,28 +43,29 @@ using wpi::units::second_t;
 
 class PyTimedCommandRobot : public TimedCommandRobot {
   public:
-    NB_TRAMPOLINE(TimedCommandRobot, 18);
+    NB_TRAMPOLINE(TimedCommandRobot, 19);
 
     PyTimedCommandRobot(double period, double scheduler_offset)
         : TimedCommandRobot(second_t{period}, second_t{scheduler_offset}) {}
 
     // NOLINTBEGIN(readability-else-after-return) -- from NB_OVERRIDE_NAME
     CPY_VIRTUAL(driver_station_connected, DriverStationConnected)
-    CPY_VIRTUAL(simulation_init, SimulationInit)
-    CPY_VIRTUAL(disabled_init, DisabledInit)
-    CPY_VIRTUAL(autonomous_init, AutonomousInit)
-    CPY_VIRTUAL(teleop_init, TeleopInit)
-    CPY_VIRTUAL(utility_init, UtilityInit)
+    CPY_VIRTUAL(simulation_start, SimulationStart)
+    CPY_VIRTUAL(disabled_start, DisabledStart)
+    CPY_VIRTUAL(autonomous_start, AutonomousStart)
+    CPY_VIRTUAL(teleop_start, TeleopStart)
+    CPY_VIRTUAL(utility_start, UtilityStart)
     CPY_VIRTUAL(robot_periodic, RobotPeriodic)
     CPY_VIRTUAL(simulation_periodic, SimulationPeriodic)
     CPY_VIRTUAL(disabled_periodic, DisabledPeriodic)
+    CPY_VIRTUAL(enabled_periodic, EnabledPeriodic)
     CPY_VIRTUAL(autonomous_periodic, AutonomousPeriodic)
     CPY_VIRTUAL(teleop_periodic, TeleopPeriodic)
     CPY_VIRTUAL(utility_periodic, UtilityPeriodic)
-    CPY_VIRTUAL(disabled_exit, DisabledExit)
-    CPY_VIRTUAL(autonomous_exit, AutonomousExit)
-    CPY_VIRTUAL(teleop_exit, TeleopExit)
-    CPY_VIRTUAL(utility_exit, UtilityExit)
+    CPY_VIRTUAL(disabled_end, DisabledEnd)
+    CPY_VIRTUAL(autonomous_end, AutonomousEnd)
+    CPY_VIRTUAL(teleop_end, TeleopEnd)
+    CPY_VIRTUAL(utility_end, UtilityEnd)
 
     void BeforeUserLoop() override {
         nanobind::gil_scoped_acquire gil;
@@ -276,22 +277,24 @@ NB_MODULE(_cpy6107, m) {
 
     CPY_DEFAULT(robot, "driver_station_connected", DriverStationConnected,
                 "Override: called once when the driver station first connects.");
-    CPY_DEFAULT(robot, "simulation_init", SimulationInit, "Override: simulation initialization.");
-    CPY_DEFAULT(robot, "disabled_init", DisabledInit, "Override: entering disabled.");
-    CPY_DEFAULT(robot, "autonomous_init", AutonomousInit, "Override: entering autonomous.");
-    CPY_DEFAULT(robot, "teleop_init", TeleopInit, "Override: entering teleoperated.");
-    CPY_DEFAULT(robot, "utility_init", UtilityInit, "Override: entering utility mode.");
+    CPY_DEFAULT(robot, "simulation_start", SimulationStart, "Override: simulation start.");
+    CPY_DEFAULT(robot, "disabled_start", DisabledStart, "Override: entering disabled.");
+    CPY_DEFAULT(robot, "autonomous_start", AutonomousStart, "Override: entering autonomous.");
+    CPY_DEFAULT(robot, "teleop_start", TeleopStart, "Override: entering teleoperated.");
+    CPY_DEFAULT(robot, "utility_start", UtilityStart, "Override: entering utility mode.");
     CPY_DEFAULT(robot, "robot_periodic", RobotPeriodic, "Override: runs every cycle in all modes.");
     CPY_DEFAULT(robot, "simulation_periodic", SimulationPeriodic,
                 "Override: runs every cycle in simulation.");
     CPY_DEFAULT(robot, "disabled_periodic", DisabledPeriodic, "Override: periodic while disabled.");
+    CPY_DEFAULT(robot, "enabled_periodic", EnabledPeriodic,
+                "Override: runs every cycle while enabled in any mode, before the mode periodic.");
     CPY_DEFAULT(robot, "autonomous_periodic", AutonomousPeriodic,
                 "Override: periodic during autonomous.");
     CPY_DEFAULT(robot, "teleop_periodic", TeleopPeriodic, "Override: periodic during teleop.");
     CPY_DEFAULT(robot, "utility_periodic", UtilityPeriodic,
                 "Override: periodic during utility mode.");
-    CPY_DEFAULT(robot, "disabled_exit", DisabledExit, "Override: leaving disabled.");
-    CPY_DEFAULT(robot, "autonomous_exit", AutonomousExit, "Override: leaving autonomous.");
-    CPY_DEFAULT(robot, "teleop_exit", TeleopExit, "Override: leaving teleoperated.");
-    CPY_DEFAULT(robot, "utility_exit", UtilityExit, "Override: leaving utility mode.");
+    CPY_DEFAULT(robot, "disabled_end", DisabledEnd, "Override: leaving disabled.");
+    CPY_DEFAULT(robot, "autonomous_end", AutonomousEnd, "Override: leaving autonomous.");
+    CPY_DEFAULT(robot, "teleop_end", TeleopEnd, "Override: leaving teleoperated.");
+    CPY_DEFAULT(robot, "utility_end", UtilityEnd, "Override: leaving utility mode.");
 }

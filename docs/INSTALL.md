@@ -3,7 +3,7 @@
 ## 1. Prerequisites
 
 ### Host Simulation Environments
-Only **Ubuntu 24.04** is built and tested today; Windows 11 and macOS are planned (`docs/PLAN-2.md`).
+Only **Ubuntu 24.04** is built and tested today; Windows 11 and macOS are planned (`docs/PLAN-3.md`).
 * **CMake:** Version 3.28 or newer.
 * **Ninja:** Recommended build generator for fast incremental builds across all platforms.
 * **C++23 Compiler:**
@@ -140,9 +140,9 @@ the simulated driver station through `HALSIM_*` calls.
 
 GitHub Copilot automatically reads `.github/copilot-instructions.md` and `.github/instructions/*.instructions.md` in every chat and edit session.
 
-1. **Start Clean per Milestone:** Create a feature branch or clean commit before starting each step in `docs/PLAN-2.md`.
-2. **Prompt One Phase at a Time:** Open GitHub Copilot Chat (Agent / Edit mode) in CLion and attach `#file:docs/REQUIREMENTS.md` and `#file:docs/PLAN-2.md` with a prompt such as:
-   > "Read `docs/REQUIREMENTS.md` and `docs/PLAN-2.md`. Implement only the next unchecked step in `docs/PLAN-2.md`. Build `linux-debug` and run `ctest --preset linux-debug` to verify."
+1. **Start Clean per Milestone:** Create a feature branch or clean commit before starting each step in `docs/PLAN-3.md`.
+2. **Prompt One Phase at a Time:** Open GitHub Copilot Chat (Agent / Edit mode) in CLion and attach `#file:docs/REQUIREMENTS.md` and `#file:docs/PLAN-3.md` with a prompt such as:
+   > "Read `docs/REQUIREMENTS.md` and `docs/PLAN-3.md`. Implement only the next unchecked step in `docs/PLAN-3.md`. Build `linux-debug` and run `ctest --preset linux-debug` to verify."
 3. **Review, Check Off & Commit:** Inspect the diff in CLion's Git tool window, verify the plan checkboxes are updated, commit your changes, and start a fresh Copilot chat thread for the next phase.
 
 ## 4. VS Code Users (Untested)

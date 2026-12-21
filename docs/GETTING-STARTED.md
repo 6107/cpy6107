@@ -72,7 +72,7 @@ hooks, the watchdog and the scheduler slot are explained in the [User Guide](USE
 
 Things that differ from `wpilib.TimedRobot`:
 
-* Method names are the 2027 snake_case names (`robot_periodic`, `teleop_init`, ...). A misspelled
+* Method names are the 2027 snake_case names (`robot_periodic`, `teleop_start`, ...). A misspelled
   override is silently never called, so double-check names against `python/cpy6107/_cpy6107.pyi`.
 * Times are in seconds.
 * It is a `wpilib.IterativeRobotBase` subclass (not `TimedRobot`); `is_enabled()`,
@@ -109,7 +109,7 @@ Still stuck? Open an issue; see [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-a
 
 ## Limitations
 
-* One robotpy beta at a time (`2027.1.0b1`), exact pin; alpha releases are not supported.
+* One robotpy beta at a time (`2027.1.0b1`), exact pin; alpha releases are not supported (hook names follow the beta: `*_start`/`*_end`).
 * Linux x86_64 only; glibc >= 2.41.
 * No SystemCore / aarch64, Windows or macOS wheels yet.
 * The robotpy beta API may still change.
