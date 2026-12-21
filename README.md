@@ -6,8 +6,8 @@
 [![Release](https://github.com/6107/cpy6107/actions/workflows/release.yml/badge.svg)](https://github.com/6107/cpy6107/actions/workflows/release.yml)
 [![License](https://img.shields.io/github/license/6107/cpy6107)](LICENSE)
 ![C++23](https://img.shields.io/badge/C%2B%2B-23-blue)
-![Python 3.14](https://img.shields.io/badge/python-3.14-blue)
-![WPILib 2027.0.0a8](https://img.shields.io/badge/WPILib-2027.0.0a8-green)
+![Python 3.14 | 3.15](https://img.shields.io/badge/python-3.14%20%7C%203.15-blue)
+![WPILib 2027.1.0b1](https://img.shields.io/badge/WPILib-2027.1.0b1-green)
 
 C/C++ specialized classes for the CyberJagzz 6107 FRC Robot focused on providing C/C++ where needed in our robotpy robots.
 
@@ -21,7 +21,7 @@ Future releases are expected to focus on other areas where:
  - python may do a fair amount of processing before calling into wpilib (or other C/C++ libraries),
  - more computationally intensive areas such as vision, path planning/optimization, and machine learning.
 
-Status: **alpha**, tracks WPILib `2027.0.0a8`, Linux x86_64 (glibc >= 2.41).
+Status: **beta**, tracks robotpy / WPILib `2027.1.0b1` (allwpilib `v2027.1-1.0-beta`), Python 3.14 and 3.15; wheels for Linux x86_64, Linux aarch64 and Windows x64 (glibc >= 2.41 on Linux).
 
 - **Robot runtime target:** **SystemCore** (Raspberry Pi CM5, ARM64); not yet supported by the Python package.
 - **Simulation targets:** Ubuntu Linux (tested); Windows 11 and macOS are planned.
@@ -58,7 +58,7 @@ Status: **alpha**, tracks WPILib `2027.0.0a8`, Linux x86_64 (glibc >= 2.41).
 
 See [docs/INSTALL.md](docs/INSTALL.md) for full toolchain prerequisites, CLion setup, cross-compilation setup, and GitHub Copilot staged workflow instructions.
 
-1. Create the Python 3.14 venv with the robotpy-native wheels (see `docs/INSTALL.md`).
+1. Create the Python 3.14 or 3.15 venv with the robotpy-native wheels (see `docs/INSTALL.md`).
 2. Open the folder in **CLion** and select the `linux-debug` CMake preset (or use the command line).
 3. Build the project and run `ctest --preset linux-debug --output-on-failure` to verify your local simulation environment.
 

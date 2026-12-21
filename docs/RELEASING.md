@@ -5,15 +5,15 @@
 | Question | Decision |
 |---|---|
 | Where | PyPI project `cpy6107` (name unclaimed as of 2026-11; it is only reserved by the first upload), with TestPyPI as the rehearsal. |
-| What | One **sdist** and one **Linux x86_64 wheel** per WPILib release. Other platforms follow `docs/PLAN-2.md` steps 7 and 8f. |
-| Version | `<WPILib version>.postN`, e.g. `2027.0.0a8.post1` for `wpilib==2027.0.0a8`. Same idea as robotpy's own `2027.0.0a6.post4`. `N` counts our releases for that WPILib build. |
-| WPILib pin | Exact: `wpilib==2027.0.0a8` in `[project] dependencies` **and** in `[build-system] requires`. The extension is compiled against that release's C++ headers and links its native libraries, so any other release is an ABI mismatch. |
-| Platform tag | `manylinux_2_39_x86_64` + `manylinux_2_41_x86_64`. The extension itself only needs glibc 2.39, but `robotpy-native-wpihal` a8 requires 2.41, so the wheel is only installable where a8 is. |
+| What | One **sdist** and per-Python (3.14, 3.15) wheels for Linux x86_64, Linux aarch64 and Windows x64 per WPILib release (see `release.yml`). Other platforms follow `docs/PLAN-3.md` Step 3. |
+| Version | `<robotpy version>.postN`, e.g. `2027.1.0b1.post1` for `wpilib==2027.1.0b1`. Same idea as robotpy's own `2027.0.0a6.post4`. `N` counts our releases for that robotpy build; we need not release for every robotpy beta or minor version. |
+| WPILib pin | Exact: `wpilib==2027.1.0b1` in `[project] dependencies` **and** in `[build-system] requires` (`scripts/check_release.py` enforces both). The extension is compiled against that release's C++ headers and links its native libraries, so any other release is an ABI mismatch. |
+| Platform tag | `manylinux_2_39_x86_64` + `manylinux_2_41_x86_64`. The extension itself only needs glibc 2.39, but `robotpy-native-wpihal` requires 2.41, so the wheel is only installable where that is. |
 | Tooling | **Not cibuildwheel.** There is no `manylinux_2_41` build image yet; we build in the repository's own Debian trixie image (`docker/Dockerfile`, glibc 2.41), then `auditwheel repair --exclude <robotpy libs>`. |
 | Bundling | The robotpy libraries are **excluded** from the wheel. They must be the very copies robotpy loads, so that the HAL and NetworkTables are shared; the wheel finds them through `$ORIGIN/../native/<pkg>/lib` RPATH entries. |
 | Publishing | Tag `vX` → `.github/workflows/release.yml` → TestPyPI → PyPI with trusted publishing (OIDC). No tokens in the repository. A human pushes the tag. |
 
-Consequences: a team on Ubuntu 24.04 (glibc 2.39) cannot use a8 at all, wheel or not. They need
+Consequences: a team on Ubuntu 24.04 (glibc 2.39) cannot use WPILib 2027 natively, wheel or not. They need
 glibc >= 2.41 (Debian 13, Ubuntu 25.04+) or a container; see `docs/INSTALL.md`.
 
 An sdist install (`pip install cpy6107` where no wheel matches) builds from source and needs g++ 14+,
@@ -35,7 +35,7 @@ Wheels are per interpreter (`cp314-cp314`, `cp315-cp315`), not abi3, so each is 
 its own Python; the release workflow builds Python 3.14 and 3.15 for three platforms (linux x86_64
 and linux aarch64 via Docker on `ubuntu-24.04` / `ubuntu-24.04-arm`, tagged `manylinux_2_41`;
 Windows x64 via `windows-2022` + `setup-python`) and uploads the six wheels with one sdist.
-The Windows job is **unverified** (no Windows host has built it yet; PLAN-2 2d/8f), and the
+The Windows job is **unverified** (no Windows host has built it yet; PLAN-3 Step 3), and the
 linux-aarch64 wheels have only been built natively by hand on a CM5, not by this workflow.
 `build-dist.sh` builds the wheel (and with `--sdist` the sdist) with isolated builds (this also
 proves that `build-system.requires` is sufficient), runs `auditwheel show` and `auditwheel repair`.
@@ -58,7 +58,7 @@ To inspect what shipped: `unzip -l dist/*.whl` and `tar tzf dist/*.tar.gz`. The 
 
 1. Pick the version: new WPILib release → `<wpilib>.post1`; fix for the same WPILib → increment `N`.
 2. Edit `pyproject.toml`: `version`, and the `wpilib==` pins in **both** `dependencies` and
-   `build-system.requires` (a WPILib bump also needs the compat work in `docs/PLAN-2.md` step 8:
+   `build-system.requires` (a WPILib bump also needs the compat work, see `docs/PLAN-3.md` Step 1:
    run `python scripts/check_loopfunc.py` and the full Docker workflow for that release).
 3. Edit `CHANGELOG.md`: rename `Unreleased` to the date, add a section for the next version.
 4. Verify:
@@ -97,7 +97,7 @@ If PyPI is not wanted, attach `dist/*` to GitHub Releases or upload to a private
 
 * Windows (`win_amd64`, delvewheel) and macOS (`universal2`, delocate) wheels: the WPILib wheels
   exist; the sdist now builds with MSVC on Windows 11 via `uv sync` (runtime verification and a
-  delvewheel wheel are still open; PLAN-2 steps 7 and 8f).
-* Linux aarch64 (SystemCore): needs an ARM64 build host or qemu (PLAN-2 step 7).
-* Python 3.14t (free-threaded) wheels: PLAN-2 step 10. The extension builds with `FREE_THREADED`;
+  delvewheel wheel are still open; PLAN-3 Step 3).
+* Linux aarch64 (SystemCore): needs an ARM64 build host or qemu (PLAN-3 Step 3).
+* Python 3.14t (free-threaded) wheels: PLAN-3 Step 5. The extension builds with `FREE_THREADED`;
   `scripts/check_freethreaded.sh` tests it on 3.14t. Blocked on robotpy cp314t wheels.

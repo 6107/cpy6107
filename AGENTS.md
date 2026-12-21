@@ -3,18 +3,18 @@
 ## Environment Setup & Build Commands
 This repository uses `CMakePresets.json` and `scikit-build-core`. Always verify changes by building both the C++ test suite and the Python extension.
 
-WPILib comes from the `robotpy-native` wheels (a8 primary via `docker/run.sh`, which provides glibc 2.41; the Ubuntu 24.04 host `.venv` can only install a6), not from source. Create a Python 3.14 venv first (see `docs/INSTALL.md`) and put it on `PATH`:
+WPILib comes from the `robotpy-native` wheels (`wpilib==2027.1.0b1`, only supported release; via `docker/run.sh`, which provides the glibc 2.41 it needs), not from source. Create a Python 3.14 venv first (see `docs/INSTALL.md`) and put it on `PATH`:
 ```bash
 export PATH=$PWD/.venv/bin:$PATH   # CMake finds the native libraries via this Python
 ```
 
-### Docker (a8, glibc 2.41) — use this when the host glibc is < 2.41
+### Docker (glibc 2.41) — use this when the host glibc is < 2.41
 ```bash
 docker/run.sh                                           # cmake --workflow --preset linux-ci
-docker/run.sh --wpilib 2027.0.0a6 cmake --workflow --preset linux-clang-ci
+docker/run.sh cmake --workflow --preset linux-clang-ci
 docker/run.sh --python 3.15 cmake --workflow --preset linux-ci   # Python 3.15 (wheels are per-interpreter, not abi3; unverified)
 ```
-Build output goes to `build-docker/<version>/`. Both a6 and a8 must pass before finishing a change that touches `src/framework`, `bindings` or `cmake`. After editing `LoopBody()`, run `python scripts/check_loopfunc.py <allwpilib tag>`.
+Build output goes to `build-docker/<version>/`. The 2027.1.0b1 target must pass before finishing a change that touches `src/framework`, `bindings` or `cmake`. After editing `LoopBody()`, run `python scripts/check_loopfunc.py <allwpilib tag>`.
 
 ### Linux (Ubuntu 24.04+)
 * **Everything (configure, build, lint, C++ + Python tests) in one command:**
@@ -37,7 +37,7 @@ Build output goes to `build-docker/<version>/`. Both a6 and a8 must pass before 
   ```
 * **Build & Test Python Package:**
   ```bash
-  pip install --no-build-isolation --no-deps -ve .   # --no-deps: host wpilib may differ from the a8 pin
+  pip install --no-build-isolation --no-deps -ve .   # --no-deps: host wpilib may differ from the 2027.1.0b1 pin
   pytest tests/python      # enforces >= 70% coverage
   ```
 * **Free-threaded (3.14t) check of the bare extension** (robotpy `wpilib` has no cp314t wheels yet):
@@ -51,7 +51,7 @@ Build output goes to `build-docker/<version>/`. Both a6 and a8 must pass before 
   ```
 
 ### Windows 11, macOS and SystemCore (aarch64)
-* `windows-*` and `macos-*` presets exist but are **unverified** (no Windows/macOS host has run them; see `docs/PLAN-2.md`, steps 2d and 7b). Treat them as drafts; do not claim they pass.
+* `windows-*` and `macos-*` presets exist but are **unverified** (no Windows/macOS host has run them; see `docs/PLAN-3.md`, steps 2d and 7b). Treat them as drafts; do not claim they pass.
 * aarch64 (Debian 13, e.g. the CM5) builds and tests natively with `cmake --workflow --preset linux-ci`. From an x86 host, `bash scripts/fetch_aarch64_native.sh` then `cmake --preset systemcore-arm64 -DROBOTPY_NATIVE_DIR=<dir>/native` cross-compiles core + framework (see `docs/INSTALL.md`).
 
 ## Agent Verification Checklist

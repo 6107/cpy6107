@@ -34,21 +34,22 @@ from ._cpy6107 import HookErrorPolicy, LoopTiming, OverrunInfo
 
 _HOOKS = (
     "driver_station_connected",
-    "simulation_init",
-    "disabled_init",
-    "autonomous_init",
-    "teleop_init",
-    "utility_init",
+    "simulation_start",
+    "disabled_start",
+    "autonomous_start",
+    "teleop_start",
+    "utility_start",
     "robot_periodic",
     "simulation_periodic",
     "disabled_periodic",
+    "enabled_periodic",
     "autonomous_periodic",
     "teleop_periodic",
     "utility_periodic",
-    "disabled_exit",
-    "autonomous_exit",
-    "teleop_exit",
-    "utility_exit",
+    "disabled_end",
+    "autonomous_end",
+    "teleop_end",
+    "utility_end",
 )
 
 

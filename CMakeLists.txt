@@ -14,6 +14,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Clang with CMake 3.28 needs clang-scan-deps for module scanning, which we do not use.
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
+# The robotpy-native DLLs are built against the release CRT. A debug CRT changes the layout of
+# std types (_ITERATOR_DEBUG_LEVEL), which breaks every call across the DLL boundary.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 # Presets work without activating the venv: prefer the repository's .venv interpreter.
@@ -69,7 +73,8 @@ endif()
 
 function(cpy6107_set_warnings target)
     if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /permissive-)
+        # C4127 fires inside the WPILIB_ReportError macro (a constant condition) at every call site.
+        target_compile_options(${target} PRIVATE /W4 /permissive- /wd4127)
         if(CPY6107_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
@@ -152,10 +157,15 @@ if(CPY6107_BUILD_PYTHON)
     cpy6107_set_warnings(_cpy6107)
 
     # The robotpy-native wheels live next to this package in site-packages (…/native/<pkg>/lib).
-    if(UNIX AND NOT APPLE)
+    if(UNIX)
+        if(APPLE)
+            set(_origin "@loader_path")
+        else()
+            set(_origin "$ORIGIN")
+        endif()
         set(_rpath)
         foreach(_pkg IN LISTS ROBOTPY_NATIVE_PACKAGES)
-            list(APPEND _rpath "$ORIGIN/../native/${_pkg}/lib")
+            list(APPEND _rpath "${_origin}/../native/${_pkg}/lib")
         endforeach()
         set_target_properties(_cpy6107 PROPERTIES
             INSTALL_RPATH "${_rpath}"
@@ -246,7 +256,13 @@ if(CPY6107_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
         cpy6107_set_warnings(cpy6107_framework_tests)
         add_test(NAME framework_tests COMMAND ${CPY6107_TEST_LAUNCHER} $<TARGET_FILE:cpy6107_framework_tests>)
         set_tests_properties(framework_tests PROPERTIES TIMEOUT 120)
-
+        if(WIN32)
+            # Windows has no rpath: put the WPILib DLLs next to the executable.
+            add_custom_command(TARGET cpy6107_framework_tests POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    $<TARGET_RUNTIME_DLLS:cpy6107_framework_tests> $<TARGET_FILE_DIR:cpy6107_framework_tests>
+                COMMAND_EXPAND_LISTS)
+        endif()
         add_executable(cpy6107_jitter_bench EXCLUDE_FROM_ALL tests/bench/jitter_bench.cpp)
         target_link_libraries(cpy6107_jitter_bench PRIVATE cpy6107::core cpy6107::framework)
         cpy6107_set_warnings(cpy6107_jitter_bench)

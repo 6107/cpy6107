@@ -3,7 +3,7 @@
 #
 #   docker/run.sh                                  # cmake --workflow --preset linux-ci
 #   docker/run.sh cmake --workflow --preset linux-clang-ci
-#   docker/run.sh --wpilib 2027.0.0a6 cmake --workflow --preset linux-ci
+#   docker/run.sh --wpilib 2027.1.0b1 cmake --workflow --preset linux-ci
 #   CPY6107_DOCKER_ARGS="--security-opt seccomp=unconfined" docker/run.sh cmake --workflow --preset linux-tsan-ci
 #   docker/run.sh --python 3.15 cmake --workflow --preset linux-ci   # default interpreter: 3.14
 #   docker/run.sh --rebuild bash                   # rebuild the image, then open a shell
@@ -14,7 +14,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-wpilib="2027.0.0a8"
+wpilib="2027.1.0b1"
 python_version="3.14"
 rebuild=0
 while [[ $# -gt 0 ]]; do

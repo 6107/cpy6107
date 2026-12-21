@@ -66,10 +66,16 @@ if(CPY6107_CLANG_FORMAT AND CPY6107_CLANG_TIDY)
     add_custom_target(lint-cpp-format
         COMMAND "${CPY6107_CLANG_FORMAT}" --dry-run --Werror ${_cpp_all}
         COMMENT "clang-format --dry-run --Werror" USES_TERMINAL VERBATIM)
-    add_custom_target(lint-cpp-tidy
-        COMMAND "${CPY6107_CLANG_TIDY}" -p "${CMAKE_BINARY_DIR}" --quiet ${_cpp_tidy}
-        COMMENT "clang-tidy (compile_commands.json from this build)"
-        WORKING_DIRECTORY "${_src}" USES_TERMINAL VERBATIM)
+    if(MSVC)
+        # The MSVC STL refuses clang-tidy 19 ("expected Clang 20 or newer"); Linux CI runs clang-tidy.
+        add_custom_target(lint-cpp-tidy
+            COMMAND "${CMAKE_COMMAND}" -E echo "clang-tidy skipped with MSVC (runs on Linux CI)")
+    else()
+        add_custom_target(lint-cpp-tidy
+            COMMAND "${CPY6107_CLANG_TIDY}" -p "${CMAKE_BINARY_DIR}" --quiet ${_cpp_tidy}
+            COMMENT "clang-tidy (compile_commands.json from this build)"
+            WORKING_DIRECTORY "${_src}" USES_TERMINAL VERBATIM)
+    endif()
     add_dependencies(lint-cpp lint-cpp-format lint-cpp-tidy)
 else()
     message(WARNING "DevTools: clang-format/clang-tidy not found; lint-cpp will fail. "

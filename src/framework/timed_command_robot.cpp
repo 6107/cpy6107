@@ -21,21 +21,17 @@
 #include <wpi/driverstation/internal/DriverStationBackend.hpp>
 #include <wpi/hal/DriverStation.h>
 #include <wpi/hal/DriverStation.hpp>
-#if CPY6107_WPILIB_ALPHA6
-#include <wpi/hal/DriverStationTypes.h>
-#include <wpi/smartdashboard/SmartDashboard.hpp>
-#else
 #include <wpi/hal/DriverStationTypes.hpp>
-#include <wpi/tunables/TunableRegistry.hpp>
-#endif
 #include <wpi/hal/Notifier.hpp>
 #include <wpi/hal/UsageReporting.hpp>
 #include <wpi/nt/NetworkTableInstance.hpp>
 #include <wpi/system/Errors.hpp>
+#include <wpi/tunables/TunableRegistry.hpp>
 
 #include <cstdint>
 #include <cstdio>
 #include <exception>
+#include <format>
 #include <stdexcept>
 #include <utility>
 
@@ -53,19 +49,14 @@ namespace {
 
 /// @brief Pushes dashboard/tunable values to NetworkTables and records a watchdog epoch.
 ///
-/// Mirrors the telemetry call made by the matching upstream `IterativeRobotBase::LoopFunc()`:
-/// `SmartDashboard::UpdateValues()` on alpha-6, `TunableRegistry::Update()` on alpha-8.
+/// Mirrors the telemetry call made by the matching upstream `IterativeRobotBase::LoopFunc()`
+/// (`TunableRegistry::Update()`).
 ///
 /// @param watchdog Loop watchdog that receives the epoch.
 /// @pre Called from the robot thread while @p watchdog is active.
 void UpdateTelemetry(wpi::Watchdog& watchdog) {
-#if CPY6107_WPILIB_ALPHA6
-    wpi::SmartDashboard::UpdateValues();
-    watchdog.AddEpoch("SmartDashboard::UpdateValues()");
-#else
     wpi::tunables::TunableRegistry::Update();
     watchdog.AddEpoch("TunableRegistry::Update()");
-#endif
 }
 
 // -----------------------------------------------------------------------------------------------
@@ -94,7 +85,11 @@ void UpdateTelemetry(wpi::Watchdog& watchdog) {
 } // namespace
 
 TimedCommandRobot::TimedCommandRobot(second_t period, second_t scheduler_offset)
-    : wpi::IterativeRobotBase(period), watchdog_(period, [this] { ReportLoopOverrun(); }) {
+    : wpi::IterativeRobotBase(period),
+      loop_overrun_alert_("cpy6107-loop-overrun",
+                          std::format("Loop time of {:.6f}s overrun", period.value()),
+                          wpi::util::Alert::Level::MEDIUM),
+      watchdog_(period, [this] { ReportLoopOverrun(); }) {
     if (!(period.value() > 0.0)) {
         throw std::invalid_argument("TimedCommandRobot: period must be positive");
     }
@@ -133,11 +128,11 @@ TimedCommandRobot::~TimedCommandRobot() {
 
 void TimedCommandRobot::StartCompetition() {
     if constexpr (IsSimulation()) {
-        SimulationInit();
+        SimulationStart();
     }
 
     std::puts("\n********** Robot program startup complete **********");
-    wpi::internal::DriverStationBackend::ObserveUserProgramStarting();
+    wpi::RobotState::ObserveUserProgramStarting();
 
     while (true) {
         const HAL_NotifierHandle handle = notifier_.load();
@@ -252,7 +247,7 @@ void TimedCommandRobot::ExecuteLoopCycle() {
     RunHook("after_user_loop", [this, &timing] { AfterUserLoop(timing); });
 }
 
-// Mirrors wpi::IterativeRobotBase::LoopFunc() (alpha-6 / alpha-8) with watchdog_ in place of the
+// Mirrors wpi::IterativeRobotBase::LoopFunc() (2027.1 beta) with watchdog_ in place of the
 // private base watchdog. scripts/check_loopfunc.py diffs it against upstream.
 void TimedCommandRobot::LoopBody() {
     wpi::internal::DriverStationBackend::RefreshData();
@@ -270,32 +265,36 @@ void TimedCommandRobot::LoopBody() {
 
     if (last_mode_ != static_cast<int>(mode)) {
         if (last_mode_ == static_cast<int>(RobotMode::UNKNOWN)) {
-            DisabledExit();
+            DisabledEnd();
         } else if (last_mode_ == static_cast<int>(RobotMode::AUTONOMOUS)) {
-            AutonomousExit();
+            AutonomousEnd();
         } else if (last_mode_ == static_cast<int>(RobotMode::TELEOPERATED)) {
-            TeleopExit();
+            TeleopEnd();
         } else if (last_mode_ == static_cast<int>(RobotMode::UTILITY)) {
-            UtilityExit();
+            UtilityEnd();
         }
 
         if (mode == RobotMode::UNKNOWN) {
-            DisabledInit();
-            watchdog_.AddEpoch("DisabledInit()");
+            DisabledStart();
+            watchdog_.AddEpoch("DisabledStart()");
         } else if (mode == RobotMode::AUTONOMOUS) {
-            AutonomousInit();
-            watchdog_.AddEpoch("AutonomousInit()");
+            AutonomousStart();
+            watchdog_.AddEpoch("AutonomousStart()");
         } else if (mode == RobotMode::TELEOPERATED) {
-            TeleopInit();
-            watchdog_.AddEpoch("TeleopInit()");
+            TeleopStart();
+            watchdog_.AddEpoch("TeleopStart()");
         } else if (mode == RobotMode::UTILITY) {
-            UtilityInit();
-            watchdog_.AddEpoch("UtilityInit()");
+            UtilityStart();
+            watchdog_.AddEpoch("UtilityStart()");
         }
 
         last_mode_ = static_cast<int>(mode);
     }
     HAL_ObserveUserProgram(word.GetValue());
+    if (enabled) {
+        EnabledPeriodic();
+        watchdog_.AddEpoch("EnabledPeriodic()");
+    }
 
     if (mode == RobotMode::UNKNOWN) {
         DisabledPeriodic();
@@ -329,9 +328,11 @@ void TimedCommandRobot::LoopBody() {
     if (watchdog_.IsExpired()) {
         watchdog_.PrintEpochs();
     }
+    loop_overrun_alert_.Set(watchdog_.IsExpired());
 }
 
-void TimedCommandRobot::ReportLoopOverrun() const {
+void TimedCommandRobot::ReportLoopOverrun() {
+    loop_overrun_alert_.Set(true);
     WPILIB_ReportError(wpi::err::Error, "Loop time of {:.6f}s overrun",
                        watchdog_.GetTimeout().value());
 }

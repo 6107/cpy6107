@@ -58,11 +58,11 @@ class Probe(TimedCommandRobot):
         self._bump("after")
         self.timings.append(timing)
 
-    def simulation_init(self) -> None:
-        self._bump("simulation_init")
+    def simulation_start(self) -> None:
+        self._bump("simulation_start")
 
-    def disabled_init(self) -> None:
-        self._bump("disabled_init")
+    def disabled_start(self) -> None:
+        self._bump("disabled_start")
 
     def disabled_periodic(self) -> None:
         self._bump("disabled_periodic")
@@ -128,8 +128,8 @@ def test_overridden_hooks_run_with_timing() -> None:
     robot = Probe()
     with running(robot):
         assert wait_until(lambda: robot.count("after") >= 5)
-    assert robot.count("simulation_init") == 1
-    assert robot.count("disabled_init") == 1
+    assert robot.count("simulation_start") == 1
+    assert robot.count("disabled_start") == 1
     assert robot.count("disabled_periodic") >= 5
     assert robot.count("robot_periodic") >= 5
     assert robot.count("before") >= robot.count("after")
@@ -159,23 +159,37 @@ def test_default_hooks_are_noops_when_called_directly() -> None:
     for name in (
         "before_user_loop",
         "driver_station_connected",
-        "simulation_init",
-        "disabled_init",
-        "autonomous_init",
-        "teleop_init",
-        "utility_init",
+        "simulation_start",
+        "disabled_start",
+        "autonomous_start",
+        "teleop_start",
+        "utility_start",
         "robot_periodic",
         "simulation_periodic",
         "disabled_periodic",
+        "enabled_periodic",
         "autonomous_periodic",
         "teleop_periodic",
         "utility_periodic",
-        "disabled_exit",
-        "autonomous_exit",
-        "teleop_exit",
-        "utility_exit",
+        "disabled_end",
+        "autonomous_end",
+        "teleop_end",
+        "utility_end",
     ):
         getattr(robot, name)()
+
+
+@pytest.mark.parametrize(
+    "removed",
+    [
+        f"{mode}_{suffix}"
+        for mode in ("simulation", "disabled", "autonomous", "teleop", "utility")
+        for suffix in ("init", "exit")
+        if (mode, suffix) not in {("simulation", "exit")}
+    ],
+)
+def test_pre_beta_hook_names_are_gone(removed: str) -> None:
+    assert not hasattr(TimedCommandRobot, removed)
 
 
 def test_scheduler_runs_each_period_and_can_be_cleared() -> None:

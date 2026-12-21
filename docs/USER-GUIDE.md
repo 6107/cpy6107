@@ -1,7 +1,7 @@
 # TimedCommandRobot — User Guide
 
 `cpy6107.TimedCommandRobot` is a C++ robot base class, exposed to Python with nanobind, for
-robotpy teams on **FRC 2027** (robotpy `wpilib==2027.0.0a6`). It behaves like `wpilib.TimedRobot`
+robotpy teams on **FRC 2027** (robotpy `wpilib==2027.1.0b1`). It behaves like `wpilib.TimedRobot`
 but with two additions:
 
 * **A settable watchdog timeout.** `TimedRobot`'s watchdog is private, so a subclass (for example
@@ -18,7 +18,7 @@ and `commands2`.
 
 ```bash
 python3.14 -m venv .venv && . .venv/bin/activate
-pip install --pre "wpilib==2027.0.0a8" nanobind scikit-build-core
+pip install --pre "wpilib==2027.1.0b1" nanobind scikit-build-core
 CXX=g++-14 pip install --no-build-isolation --no-deps -e .   # from the repository root
 ```
 
@@ -66,16 +66,17 @@ fine to call `super()`.
 | Hook | When it runs |
 | --- | --- |
 | `driver_station_connected()` | Once, the first cycle the driver station is attached |
-| `simulation_init()` | Once, at start (simulation) |
-| `disabled_init()`, `autonomous_init()`, `teleop_init()`, `utility_init()` | On entering the mode |
-| `disabled_exit()`, `autonomous_exit()`, `teleop_exit()`, `utility_exit()` | On leaving the mode |
+| `simulation_start()` | Once, at start (simulation) |
+| `disabled_start()`, `autonomous_start()`, `teleop_start()`, `utility_start()` | On entering the mode |
+| `disabled_end()`, `autonomous_end()`, `teleop_end()`, `utility_end()` | On leaving the mode |
+| `enabled_periodic()` | Every cycle while enabled (any enabled mode), before the mode periodic |
 | `disabled_periodic()` … `utility_periodic()` | Every cycle in that mode |
 | `robot_periodic()` | Every cycle in all modes, after the mode periodic |
 | `simulation_periodic()` | Every cycle in simulation, last |
 | `before_user_loop()` | Before the loop body, outside the watchdog window |
 | `after_user_loop(timing)` | After the loop body, outside the watchdog window |
 
-Disabled is treated as its own mode (`disabled_init` / `disabled_periodic`).
+Disabled is treated as its own mode (`disabled_start` / `disabled_periodic`).
 
 `after_user_loop` receives a `LoopTiming` with read-only `pre_user_time` (time in `before_user_loop`)
 and `user_time` (mode periodic + `robot_periodic` + `simulation_periodic`), both in seconds:
@@ -196,9 +197,10 @@ flowchart TD
     A[Period tick] --> B[before_user_loop]
     B --> C[Refresh driver station, reset watchdog]
     C --> D{Mode changed?}
-    D -- yes --> E[Exit old mode, Init new mode]
+    D -- yes --> E[End old mode, Start new mode]
     D -- no --> F
-    E --> F[Mode periodic]
+    E --> E2[enabled_periodic, if enabled]
+    E2 --> F[Mode periodic]
     F --> G[robot_periodic]
     G --> H[Telemetry update]
     H --> I[simulation_periodic, sim only]
@@ -218,10 +220,10 @@ sequenceDiagram
     participant P as Your Python class
     participant S as Scheduler callable
     R->>T: start_competition()
-    T->>P: simulation_init()
+    T->>P: simulation_start()
     loop every period
         T->>P: before_user_loop()
-        T->>P: mode periodic, robot_periodic()
+        T->>P: enabled_periodic(), mode periodic, robot_periodic()
         T->>P: after_user_loop(timing)
         Note over T,S: offset later
         T->>S: scheduler()
@@ -265,7 +267,7 @@ replacement `LoggedRobot`, is in `docs/LIB_6107_INTEGRATION.md`.
 
 ## 8. Limitations
 
-* Supports robotpy **2027.0.0a8** and **a6** (a7 is untested). a8 needs glibc >= 2.41 at runtime (Debian 13, Ubuntu 25.04+), which Ubuntu 24.04 does not provide; see `docs/INSTALL.md` for the Docker image.
+* Supports robotpy **2027.1.0b1** only (alpha-6 and alpha-8 are no longer supported). It needs glibc >= 2.41 at runtime (Debian 13, Ubuntu 25.04+), which Ubuntu 24.04 does not provide; see `docs/INSTALL.md` for the Docker image.
 * Linux only for now; the SystemCore ARM64 preset builds the C++ core, not yet the framework.
 * A `TimedCommandRobot` is not a `wpilib.TimedRobot`; code that checks for that type must be
   adjusted.
