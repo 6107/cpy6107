@@ -17,7 +17,7 @@ lib_6107's `pyproject.toml`:
 ```toml
 dependencies = [
     ...
-    "cpy6107 == 2027.1.0b1.post1",   # keep in step with the robotpy beta
+    "cpy6107 == 2027.1.0b1.post2",   # keep in step with the robotpy beta
 ]
 ```
 

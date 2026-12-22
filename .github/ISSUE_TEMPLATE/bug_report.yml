@@ -10,7 +10,7 @@ body:
     attributes:
       label: cpy6107 version
       description: "`pip show cpy6107` or `git describe`"
-      placeholder: 2027.1.0b1.post1
+      placeholder: 2027.1.0b1.post2
     validations: {required: true}
   - type: input
     id: wpilib

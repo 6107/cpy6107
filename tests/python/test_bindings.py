@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -303,6 +304,60 @@ def test_overrun_callback_errors_follow_the_hook_policy() -> None:
     robot.set_overrun_callback(bad)
     with running(robot):
         assert wait_until(lambda: robot.get_hook_error_count() >= 2)
+
+
+_LEAK_SCRIPT = """
+import gc, sys, weakref
+from cpy6107 import TimedCommandRobot
+
+mode = sys.argv[1]
+
+class R(TimedCommandRobot):
+    def __init__(self):
+        super().__init__(period=0.02)
+        if mode == "sched": self.set_scheduler(self._s)
+        if mode == "cb": self.set_overrun_callback(self._o)
+        if mode == "periodic": self.add_periodic(self._s, 0.02)
+        if mode == "lambda": self.set_scheduler(lambda: self)
+    def _s(self): pass
+    def _o(self, *a): pass
+
+r = R()
+ref = weakref.ref(r)
+del r
+gc.collect()
+print("freed" if ref() is None else "alive")
+"""
+
+
+@pytest.mark.parametrize("mode", ["none", "sched", "cb", "periodic", "lambda"])
+def test_robot_with_self_referencing_callbacks_is_freed_without_leaks(mode: str) -> None:
+    import subprocess
+    import sys
+
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join([p for p in sys.path if p] + [env.get("PYTHONPATH", "")])
+    result = subprocess.run(
+        [sys.executable, "-c", _LEAK_SCRIPT, mode],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        check=False,
+    )
+    assert "leaked" not in result.stderr, result.stderr
+    assert result.stdout.strip() == "freed", result.stdout + result.stderr
+
+
+def test_scheduler_and_overrun_callbacks_survive_when_only_the_engine_holds_them() -> None:
+    robot = Probe()
+    runs: list[int] = []
+    robot.set_scheduler(lambda: runs.append(1))
+    infos: list[OverrunInfo] = []
+    robot.set_watchdog_timeout(1e-6)
+    robot.set_overrun_callback(infos.append)
+    with running(robot):
+        assert wait_until(lambda: len(runs) >= 2 and len(infos) >= 1)
 
 
 def test_other_python_threads_run_during_the_loop() -> None:
