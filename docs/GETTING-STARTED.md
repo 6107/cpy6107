@@ -31,7 +31,7 @@ pip install --pre dist/cpy6107-*.whl         # in your robot project's venv (nee
 
 Once it is published this becomes `pip install --pre cpy6107`. Add `cpy6107 == <version>` to your
 project's dependencies and keep it in step with your `wpilib` version: cpy6107 versions look like
-`2027.1.0b1.post1` (robotpy version, then our release number), and `pip` refuses a mismatch.
+`2027.1.0b1.post2` (robotpy version, then our release number), and `pip` refuses a mismatch.
 
 Check it:
 

@@ -24,6 +24,7 @@ delegates the periodic loop to a private C++ engine that calls back into this ob
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Callable
 from typing import Any
 
@@ -78,6 +79,36 @@ def _camel(name: str) -> str:
     return head + "".join(part.capitalize() for part in rest)
 
 
+def _weak_trampoline(robot: TimedCommandRobot, attr: str) -> Callable[..., Any]:
+    """Return a callable that looks up ``robot.<attr>`` at call time through a weak reference.
+
+    The C++ engine stores its callables in ``std::function`` objects the cyclic GC cannot traverse.
+    A callback that refers to the robot (a bound method or a lambda capturing ``self``) would form
+    ``robot -> engine -> callback -> robot`` and leak both. The user's callable is kept on the robot
+    instead, where the GC can see it, and the engine only holds this weak trampoline.
+    """
+    ref = weakref.ref(robot)
+
+    def call(*args: Any) -> Any:
+        target = ref()
+        if target is None:
+            return None
+        callback = getattr(target, attr)
+        return callback(*args) if callback is not None else None
+
+    return call
+
+
+def _periodic_trampoline(robot: TimedCommandRobot, index: int) -> Callable[[], Any]:
+    ref = weakref.ref(robot)
+
+    def call() -> Any:
+        target = ref()
+        return target._periodic_callbacks[index]() if target is not None else None
+
+    return call
+
+
 class _Engine(_cpy6107.TimedCommandRobot):
     """The C++ loop; every overridable hook is forwarded to the owning robot."""
 
@@ -122,6 +153,9 @@ class TimedCommandRobot(wpilib.IterativeRobotBase):
         engine = _Engine(self, period, scheduler_offset)
         super().__init__(period)
         self._engine = engine
+        self._scheduler: Callable[[], Any] | None = None
+        self._overrun_callback: Callable[[OverrunInfo], Any] | None = None
+        self._periodic_callbacks: list[Callable[[], Any]] = []
 
     def start_competition(self) -> None:
         """Run the robot loop until end_competition() is called. Releases the GIL while waiting."""
@@ -133,14 +167,18 @@ class TimedCommandRobot(wpilib.IterativeRobotBase):
 
     def add_periodic(self, callback: Callable[[], Any], period: float, offset: float = 0.0) -> None:
         """Call ``callback`` every ``period`` seconds, ``offset`` seconds after the start time."""
-        self._engine.add_periodic(callback, period, offset)
+        index = len(self._periodic_callbacks)
+        self._periodic_callbacks.append(callback)
+        self._engine.add_periodic(_periodic_trampoline(self, index), period, offset)
 
     def set_scheduler(self, scheduler: Callable[[], Any]) -> None:
         """Set the command scheduler callable, run once per period at the scheduler offset."""
-        self._engine.set_scheduler(scheduler)
+        self._scheduler = scheduler
+        self._engine.set_scheduler(_weak_trampoline(self, "_scheduler"))
 
     def clear_scheduler(self) -> None:
         """Remove the scheduler callable."""
+        self._scheduler = None
         self._engine.clear_scheduler()
 
     def set_watchdog_timeout(self, timeout: float) -> None:
@@ -177,7 +215,10 @@ class TimedCommandRobot(wpilib.IterativeRobotBase):
 
     def set_overrun_callback(self, callback: Callable[[OverrunInfo], Any] | None) -> None:
         """Call ``callback(info)`` after each cycle whose watchdog expired; None clears it."""
-        self._engine.set_overrun_callback(callback)
+        self._overrun_callback = callback
+        self._engine.set_overrun_callback(
+            None if callback is None else _weak_trampoline(self, "_overrun_callback")
+        )
 
     def before_user_loop(self) -> None:
         """Override: runs just before the loop body, outside the watchdog window."""

@@ -6,7 +6,7 @@
 |---|---|
 | Where | PyPI project `cpy6107` (name unclaimed as of 2026-11; it is only reserved by the first upload), with TestPyPI as the rehearsal. |
 | What | One **sdist** and per-Python (3.14, 3.15) wheels for Linux x86_64, Linux aarch64 and Windows x64 per WPILib release (see `release.yml`). Other platforms follow `docs/PLAN-3.md` Step 3. |
-| Version | `<robotpy version>.postN`, e.g. `2027.1.0b1.post1` for `wpilib==2027.1.0b1`. Same idea as robotpy's own `2027.0.0a6.post4`. `N` counts our releases for that robotpy build; we need not release for every robotpy beta or minor version. |
+| Version | `<robotpy version>.postN`, e.g. `2027.1.0b1.post2` for `wpilib==2027.1.0b1`. Same idea as robotpy's own `2027.0.0a6.post4`. `N` counts our releases for that robotpy build; we need not release for every robotpy beta or minor version. |
 | WPILib pin | Exact: `wpilib==2027.1.0b1` in `[project] dependencies` **and** in `[build-system] requires` (`scripts/check_release.py` enforces both). The extension is compiled against that release's C++ headers and links its native libraries, so any other release is an ABI mismatch. |
 | Platform tag | `manylinux_2_39_x86_64` + `manylinux_2_41_x86_64`. The extension itself only needs glibc 2.39, but `robotpy-native-wpihal` requires 2.41, so the wheel is only installable where that is. |
 | Tooling | **Not cibuildwheel.** There is no `manylinux_2_41` build image yet; we build in the repository's own Debian trixie image (`docker/Dockerfile`, glibc 2.41), then `auditwheel repair --exclude <robotpy libs>`. |
