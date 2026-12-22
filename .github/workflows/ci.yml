@@ -89,7 +89,7 @@ jobs:
   # and was never re-verified, so only 3.15 is allowed to fail.
   macos-simulation:
     name: Simulation Build & Test (macOS arm64, Python ${{ matrix.python }})
-    runs-on: macos-14
+    runs-on: macos-latest
     continue-on-error: ${{ matrix.python == '3.15' }}
     strategy:
       fail-fast: false
