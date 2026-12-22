@@ -20,3 +20,9 @@ Verified against `wpilibc/src/main/native/cpp/system/Tracer.cpp` at `v2027.1-1.0
 * `PrintEpochs()` also uses `std::format` and `SmallString`, but only when an overrun is printed.
 
 Request: keep the map across `ClearEpochs()` and only zero the values, or use a fixed-capacity store keyed by the (static) epoch name. Epoch names are string literals, so a `string_view`-keyed container would also avoid copying.
+
+## 3. `IterativeRobotBase` registers its loop-overrun alert with a fixed ID per instance
+
+Every `IterativeRobotBase` constructor creates a `wpi::util::Alert` with the ID `iterativerobot-loop-overrun`, so constructing a second robot in one process (unit tests, or a Python robot plus a native engine base) prints `Failed to create alert ... Check for duplicate IDs`. Seen with robotpy `2027.1.0b1`; harmless but noisy.
+
+Request: make the alert unique per instance (or share one), or skip the warning for a repeated identical registration.

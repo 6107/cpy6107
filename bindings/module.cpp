@@ -48,6 +48,17 @@ class PyTimedCommandRobot : public TimedCommandRobot {
     PyTimedCommandRobot(double period, double scheduler_offset)
         : TimedCommandRobot(second_t{period}, second_t{scheduler_offset}) {}
 
+    // Destroying the HAL notifier can block on its own locks; never do that while holding the GIL.
+    ~PyTimedCommandRobot() override {
+        nanobind::gil_scoped_release release;
+        EndCompetition();
+    }
+
+    PyTimedCommandRobot(const PyTimedCommandRobot&) = delete;
+    PyTimedCommandRobot& operator=(const PyTimedCommandRobot&) = delete;
+    PyTimedCommandRobot(PyTimedCommandRobot&&) = delete;
+    PyTimedCommandRobot& operator=(PyTimedCommandRobot&&) = delete;
+
     // NOLINTBEGIN(readability-else-after-return) -- from NB_OVERRIDE_NAME
     CPY_VIRTUAL(driver_station_connected, DriverStationConnected)
     CPY_VIRTUAL(simulation_start, SimulationStart)

@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: cpy6107 and wpilib versions
-      placeholder: cpy6107 2027.1.0b1.post2 / wpilib 2027.1.0b1
+      placeholder: cpy6107 2027.1.0b1.post3 / wpilib 2027.1.0b1
   - type: checkboxes
     id: impact
     attributes:

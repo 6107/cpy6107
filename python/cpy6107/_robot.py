@@ -104,7 +104,7 @@ def _periodic_trampoline(robot: TimedCommandRobot, index: int) -> Callable[[], A
 
     def call() -> Any:
         target = ref()
-        return target._periodic_callbacks[index]() if target is not None else None
+        return target._cpy_periodic_callbacks[index]() if target is not None else None
 
     return call
 
@@ -141,6 +141,8 @@ class TimedCommandRobot(wpilib.IterativeRobotBase):
     Subclass it and override the usual robotpy hooks (robot_periodic, teleop_periodic, ...). Pass
     the class to wpilib.run(). Each period one slot runs the robot loop; a second slot, offset by
     ``scheduler_offset``, runs the callable given to set_scheduler().
+
+    Attributes starting with ``_cpy_`` (and ``_engine``) are reserved for this class.
     """
 
     DEFAULT_PERIOD: float = _cpy6107.TimedCommandRobot.DEFAULT_PERIOD
@@ -153,9 +155,9 @@ class TimedCommandRobot(wpilib.IterativeRobotBase):
         engine = _Engine(self, period, scheduler_offset)
         super().__init__(period)
         self._engine = engine
-        self._scheduler: Callable[[], Any] | None = None
-        self._overrun_callback: Callable[[OverrunInfo], Any] | None = None
-        self._periodic_callbacks: list[Callable[[], Any]] = []
+        self._cpy_scheduler: Callable[[], Any] | None = None
+        self._cpy_overrun_callback: Callable[[OverrunInfo], Any] | None = None
+        self._cpy_periodic_callbacks: list[Callable[[], Any]] = []
 
     def start_competition(self) -> None:
         """Run the robot loop until end_competition() is called. Releases the GIL while waiting."""
@@ -167,18 +169,18 @@ class TimedCommandRobot(wpilib.IterativeRobotBase):
 
     def add_periodic(self, callback: Callable[[], Any], period: float, offset: float = 0.0) -> None:
         """Call ``callback`` every ``period`` seconds, ``offset`` seconds after the start time."""
-        index = len(self._periodic_callbacks)
-        self._periodic_callbacks.append(callback)
+        index = len(self._cpy_periodic_callbacks)
+        self._cpy_periodic_callbacks.append(callback)
         self._engine.add_periodic(_periodic_trampoline(self, index), period, offset)
 
     def set_scheduler(self, scheduler: Callable[[], Any]) -> None:
         """Set the command scheduler callable, run once per period at the scheduler offset."""
-        self._scheduler = scheduler
-        self._engine.set_scheduler(_weak_trampoline(self, "_scheduler"))
+        self._cpy_scheduler = scheduler
+        self._engine.set_scheduler(_weak_trampoline(self, "_cpy_scheduler"))
 
     def clear_scheduler(self) -> None:
         """Remove the scheduler callable."""
-        self._scheduler = None
+        self._cpy_scheduler = None
         self._engine.clear_scheduler()
 
     def set_watchdog_timeout(self, timeout: float) -> None:
@@ -215,9 +217,9 @@ class TimedCommandRobot(wpilib.IterativeRobotBase):
 
     def set_overrun_callback(self, callback: Callable[[OverrunInfo], Any] | None) -> None:
         """Call ``callback(info)`` after each cycle whose watchdog expired; None clears it."""
-        self._overrun_callback = callback
+        self._cpy_overrun_callback = callback
         self._engine.set_overrun_callback(
-            None if callback is None else _weak_trampoline(self, "_overrun_callback")
+            None if callback is None else _weak_trampoline(self, "_cpy_overrun_callback")
         )
 
     def before_user_loop(self) -> None:

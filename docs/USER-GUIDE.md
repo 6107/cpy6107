@@ -162,6 +162,14 @@ class Robot(TimedCommandRobot):
 * `set_scheduler(callable)` / `clear_scheduler()` — one callable per robot.
 * `add_periodic(callback, period, offset=0.0)` — extra periodic callbacks.
 * Call both **before** `start_competition()`. They are not thread-safe once running.
+* Callbacks may be bound methods or lambdas of the robot itself (as above). They are stored on the
+  robot, not in the C++ loop, so the robot is freed normally by `del` / `gc.collect()` and no
+  "nanobind: leaked ..." message appears at exit. The loop only holds a weak reference to the robot.
+* Attributes starting with `_cpy_`, and `_engine`, are reserved for `TimedCommandRobot`; do not use
+  those names in your subclass.
+* `Failed to create alert ... Check for duplicate IDs` is printed by WPILib's own
+  `IterativeRobotBase` constructor when more than one robot is created in a process (for example in
+  unit tests). It is harmless.
 
 ### Diagrams
 

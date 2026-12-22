@@ -303,7 +303,7 @@ wheels = [
 
 [[package]]
 name = "cpy6107"
-version = "2027.1.0b1.post2"
+version = "2027.1.0b1.post3"
 source = { editable = "." }
 dependencies = [
     { name = "wpilib" },
