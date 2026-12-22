@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -332,19 +334,7 @@ print("freed" if ref() is None else "alive")
 
 @pytest.mark.parametrize("mode", ["none", "sched", "cb", "periodic", "lambda"])
 def test_robot_with_self_referencing_callbacks_is_freed_without_leaks(mode: str) -> None:
-    import subprocess
-    import sys
-
-    env = dict(os.environ)
-    env["PYTHONPATH"] = os.pathsep.join([p for p in sys.path if p] + [env.get("PYTHONPATH", "")])
-    result = subprocess.run(
-        [sys.executable, "-c", _LEAK_SCRIPT, mode],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        env=env,
-        check=False,
-    )
+    result = _run_script(_LEAK_SCRIPT, mode)
     assert "leaked" not in result.stderr, result.stderr
     assert result.stdout.strip() == "freed", result.stdout + result.stderr
 
@@ -358,6 +348,50 @@ def test_scheduler_and_overrun_callbacks_survive_when_only_the_engine_holds_them
     robot.set_overrun_callback(infos.append)
     with running(robot):
         assert wait_until(lambda: len(runs) >= 2 and len(infos) >= 1)
+
+
+_GC_FREE_SCRIPT = """
+import gc, weakref
+from cpy6107 import TimedCommandRobot
+
+class R(TimedCommandRobot):
+    pass
+
+def fail(robot):
+    raise RuntimeError("boom")  # the traceback frame references the robot
+
+refs = []
+for _ in range(3):
+    robot = R(period=0.02)
+    robot.set_watchdog_timeout(0.5)
+    refs.append(weakref.ref(robot))
+    try:
+        fail(robot)
+    except RuntimeError:
+        pass
+    del robot
+gc.collect()
+print("freed" if all(r() is None for r in refs) else "alive")
+"""
+
+
+def _run_script(script: str, *args: str) -> subprocess.CompletedProcess[str]:
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join([p for p in sys.path if p] + [env.get("PYTHONPATH", "")])
+    return subprocess.run(
+        [sys.executable, "-c", script, *args],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        check=False,
+    )
+
+
+def test_robots_freed_by_the_cyclic_gc_do_not_hang_or_leak() -> None:
+    result = _run_script(_GC_FREE_SCRIPT)
+    assert "leaked" not in result.stderr, result.stderr
+    assert result.stdout.strip() == "freed", result.stdout + result.stderr
 
 
 def test_other_python_threads_run_during_the_loop() -> None:
